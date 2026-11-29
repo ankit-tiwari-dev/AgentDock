@@ -206,3 +206,10 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 - **Root cause:** the digest-pinned `node:24-alpine` base in `Dockerfile` predates the Alpine fixes, and the newest `node:24-alpine` digest was the same one, so a digest update could not help. The lockfile scan in `security.yml` reads only `package-lock.json` and never saw the image's OS packages.
 - **Fix:** the runtime stage runs `apk upgrade --no-cache`, and the release workflow scans the image before publishing it (D-14).
 - **Verification:** after the change, `osv-scanner scan image --config osv-scanner.toml` on the built image: "No issues found"; `npm run docker:smoke` passed.
+
+## I-31 · FIXED · The floor guard read a decision ID in a rule row as a changed threshold
+
+- **Symptoms:** a CONSTRAINTS.md row that only moved its decision reference, such as "(D-10)" to "(D-15)" when a decision was superseded, failed `check:floor` with `threshold-changed`. No exception can cover that finding, so a pull request that tightened the row could not pass.
+- **Root cause:** `thresholds()` in `scripts/floor-guard.ts:117` takes every number in a row as a threshold and compares them by position, decision, issue, pitfall and ticket numbers included.
+- **Fix:** `thresholds()` skips a number that is part of a `D-`, `I-` or `P-` reference or a `#` ticket number. Real numbers in the same row are still compared.
+- **Verification:** `regression: a decision, issue or pitfall reference in a rule row is an ID, not a threshold` in `scripts/tests/floor-guard.test.ts` failed with `threshold-changed` before the fix and passes after; a loosened percentage in the same row still fails.
