@@ -44,11 +44,12 @@ test("regression: a copy that missed an upstream fix fails, --sync repairs it, a
     git("commit", "-q", "-m", "base");
     assert.equal(main(["--cli", cli, "--root", dock]), 0);
 
-    write(cli, COPIES[2].source, 'export const v = "fixed upstream";\n');
+    const code = COPIES.find(({ copy }) => copy.endsWith(".ts"))!;
+    write(cli, code.source, 'export const v = "fixed upstream";\n');
     git("commit", "-q", "-am", "fix");
     assert.equal(main(["--cli", cli, "--root", dock]), 1);
     assert.equal(main(["--cli", cli, "--root", dock, "--sync"]), 0);
-    assert.match(readFileSync(join(dock, COPIES[2].copy), "utf8"), /fixed upstream/);
+    assert.match(readFileSync(join(dock, code.copy), "utf8"), /fixed upstream/);
     assert.equal(main(["--cli", cli, "--root", dock]), 0);
 
     write(cli, COPIES[0].source, 'import { x } from "../../core/src/index.ts";\nexport const v = x;\n');

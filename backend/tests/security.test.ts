@@ -83,23 +83,23 @@ test("regression: a cross-site POST is rejected", async () => {
   await withServer(async (port) => {
     const res = await send(port, {
       method: "POST",
-      path: "/api/supervisor/interview",
+      path: "/api/dashboard/state",
       headers: { Origin: "https://evil.example", "Content-Type": "application/json" },
-      chunks: json({ featurePrompt: "fix it" }),
+      chunks: json({}),
     });
     assert.equal(res.status, 403);
   });
 });
 
-test("regression: a text/plain POST is rejected, so a plain HTML form cannot reach the API", async () => {
+test("regression: a text/plain POST is refused, so a plain HTML form cannot reach the API", async () => {
   await withServer(async (port) => {
     const res = await send(port, {
       method: "POST",
-      path: "/api/supervisor/interview",
+      path: "/api/dashboard/state",
       headers: { "Content-Type": "text/plain" },
       chunks: json({ featurePrompt: "fix the login bug in src/auth.ts" }),
     });
-    assert.equal(res.status, 415);
+    assert.equal(res.status, 405);
   });
 });
 
@@ -110,21 +110,19 @@ test("regression: a request whose Host is not this machine is rejected (DNS rebi
   });
 });
 
-test("same-origin and no-origin POSTs are accepted", async () => {
+test("the API is read-only: anything but GET is refused with 405, from the dashboard and without an Origin", async () => {
   await withServer(async (port) => {
     const variants: Array<Record<string, string>> = [
       { Origin: `http://127.0.0.1:${port}`, "Content-Type": "application/json" },
       { Origin: `http://localhost:${port}`, "Content-Type": "application/json; charset=utf-8" },
       { "Content-Type": "application/json" },
     ];
-    for (const headers of variants) {
-      const res = await send(port, {
-        method: "POST",
-        path: "/api/supervisor/interview",
-        headers,
-        chunks: json({ featurePrompt: "fix it" }),
-      });
-      assert.equal(res.status, 200, JSON.stringify(headers));
+    for (const method of ["POST", "PUT", "PATCH", "DELETE", "HEAD"]) {
+      for (const headers of variants) {
+        const res = await send(port, { method, path: "/api/dashboard/state", headers, chunks: json({}) });
+        assert.equal(res.status, 405, `${method} ${JSON.stringify(headers)}`);
+        assert.equal(res.headers.allow, "GET", method);
+      }
     }
   });
 });
@@ -153,61 +151,40 @@ test("regression: a WebSocket path with a query string is accepted", async () =>
   });
 });
 
-test("regression: a body over 1 MB is rejected with 413", async () => {
+test("regression: a body over 1 MB is refused without being read", async () => {
   await withServer(async (port) => {
     const big = Buffer.from(JSON.stringify({ featurePrompt: "a".repeat(1024 * 1024 + 10) }));
     const res = await send(port, {
       method: "POST",
-      path: "/api/supervisor/interview",
+      path: "/api/dashboard/state",
       headers: { "Content-Type": "application/json", "Content-Length": String(big.length) },
       chunks: [big],
     });
-    assert.equal(res.status, 413);
+    assert.equal(res.status, 405);
   });
 });
 
-test("regression: a character split across two chunks arrives intact", async () => {
+test("regression: the removed and never-called routes answer 404 to a GET and 405 to a POST", async () => {
   await withServer(async (port) => {
-    // With answers the built-in supervisor returns the prompt as the handoff title, so the text can be checked.
-    const payload = Buffer.from(
-      JSON.stringify({ featurePrompt: "fix the café menu in src/menu.ts", developerAnswers: { scope: "menu only" } }),
-    );
-    const split = payload.indexOf(0xc3) + 1; // between the two bytes of "é"
-    const res = await send(port, {
-      method: "POST",
-      path: "/api/supervisor/interview",
-      headers: { "Content-Type": "application/json" },
-      chunks: [payload.subarray(0, split), payload.subarray(split)],
-    });
-    assert.equal(res.status, 200);
-    assert.equal(JSON.parse(res.body).lockedSpecification.title, "fix the café menu in src/menu.ts");
-  });
-});
-
-test("regression: invalid JSON gets a 400 that says so", async () => {
-  await withServer(async (port) => {
-    const res = await send(port, {
-      method: "POST",
-      path: "/api/supervisor/interview",
-      headers: { "Content-Type": "application/json" },
-      chunks: [Buffer.from("{not json")],
-    });
-    assert.equal(res.status, 400);
-    assert.equal(JSON.parse(res.body).error, "Invalid JSON body");
-  });
-});
-
-test("regression: the routes no client called answer 404", async () => {
-  await withServer(async (port) => {
-    for (const path of ["/api/supervisor/loop-check", "/api/events/broadcast", "/api/cost/calculate"]) {
-      const res = await send(port, {
+    for (const path of [
+      "/api/supervisor/loop-check",
+      "/api/events/broadcast",
+      "/api/cost/calculate",
+      "/api/supervisor/interview",
+      "/api/supervisor/settings",
+      "/api/supervisor/models",
+      "/api/reviewer/explain",
+    ]) {
+      const get = await send(port, { method: "GET", path });
+      assert.equal(get.status, 404, path);
+      assert.equal(JSON.parse(get.body).path, path);
+      const post = await send(port, {
         method: "POST",
         path,
         headers: { "Content-Type": "application/json" },
         chunks: json({ type: "agent_session_updated", sessionId: "s", timestamp: 1, data: {}, recentTools: [] }),
       });
-      assert.equal(res.status, 404, path);
-      assert.equal(JSON.parse(res.body).path, path);
+      assert.equal(post.status, 405, path);
     }
   });
 });

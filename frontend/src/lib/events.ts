@@ -269,7 +269,7 @@ export function isForProject(message: { project?: string }, shownId: string | nu
   return !message.project || !shownId || message.project === shownId;
 }
 
-export const PAGES = ["overview", "waiting", "sessions", "rules", "plan", "project", "settings"] as const;
+export const PAGES = ["overview", "waiting", "sessions", "rules", "project"] as const;
 export type Page = (typeof PAGES)[number];
 
 /** The Sessions page keeps its search after the page name: `#sessions?q=…`. */

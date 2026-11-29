@@ -1057,7 +1057,6 @@ button.ov-row:hover {
     animation: none;
   }
 }
-/* Pages: Waiting on you, Sessions, Rules, Plan & review, Project */
 .pg-head {
   margin-bottom: 20px;
 }
@@ -1615,152 +1614,6 @@ button.ov-row:hover {
   color: var(--subtle);
   font-size: 12.5px;
 }
-/* Plan & review is a real two-step sequence, so its steps are numbered. */
-.pg-steps {
-  display: grid;
-  gap: 20px;
-  max-width: 920px;
-}
-.pg-step {
-  padding: 20px 22px;
-}
-.pg-step-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-.pg-step-head h2 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 650;
-}
-.pg-step-head p {
-  margin: 2px 0 0;
-  max-width: 68ch;
-  color: var(--muted);
-}
-.pg-num {
-  flex: 0 0 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1.5px solid var(--accent);
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  font-weight: 700;
-}
-.pg-step-body {
-  margin: 16px 0 0 42px;
-}
-.pg-field {
-  display: block;
-  margin-bottom: 6px;
-  font-weight: 600;
-}
-.pg-textarea {
-  width: 100%;
-  min-height: 96px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--side);
-  color: var(--text);
-  font: inherit;
-  line-height: 1.5;
-  resize: vertical;
-}
-.pg-textarea:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.pg-form-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 10px;
-  color: var(--muted);
-  font-size: 12.5px;
-}
-.pg-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
-}
-.pg-primary:hover:not(:disabled) {
-  background: #7dd4ff;
-  border-color: #7dd4ff;
-}
-.pg-questions {
-  margin-top: 6px;
-}
-.pg-q {
-  margin: 0;
-  padding: 0 0 14px;
-  border: 0;
-  border-top: 1px solid var(--line-soft);
-}
-.pg-q legend {
-  float: left;
-  width: 100%;
-  padding: 14px 0 0;
-  font-weight: 600;
-}
-.pg-q p {
-  clear: both;
-  margin: 0;
-  padding: 2px 0 8px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.pg-choice {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  color: var(--soft);
-}
-.pg-handoff {
-  margin-top: 14px;
-  padding: 14px 16px;
-  border: 1px solid #1f4a33;
-  border-radius: 10px;
-  background: #0f1d16;
-}
-.pg-handoff h3,
-.pg-review h3 {
-  margin: 10px 0 6px;
-  font-size: 14px;
-  font-weight: 650;
-}
-.pg-handoff h3:first-child {
-  margin-top: 0;
-  color: var(--green);
-}
-.pg-handoff-title {
-  margin: 0;
-  font-weight: 600;
-}
-.pg-handoff ul,
-.pg-review ul {
-  margin: 6px 0 12px;
-  padding-left: 18px;
-  color: var(--soft);
-}
-.pg-review {
-  margin-top: 16px;
-}
-.pg-kv-pair {
-  display: contents;
-}
-.pg-review-cols {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
-}
 .pg-two {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1821,60 +1674,15 @@ button.ov-row:hover {
     padding-bottom: 0;
     border-bottom: 0;
   }
-  .pg-step-body {
-    margin-left: 0;
-  }
   .pg-cmd {
     flex-wrap: wrap;
   }
   .pg-cmd-label {
     flex-basis: 100%;
   }
-  .pg-choice,
   .pg-cmd .ov-btn-sm {
     min-height: 44px;
   }
-}
-
-/* Settings page */
-.st-col {
-  display: grid;
-  gap: 20px;
-  align-items: start;
-  min-width: 0;
-}
-.st-form {
-  margin: 0;
-  padding: 18px 20px 20px;
-  border-top: 1px solid var(--line-soft);
-}
-.st-form h3 {
-  margin: 0 0 2px;
-  font-size: 14px;
-  font-weight: 650;
-}
-.st-form fieldset {
-  min-width: 0;
-}
-.st-choice-text {
-  display: flex;
-  flex-direction: column;
-  padding: 6px 0;
-}
-.st-choice-text small {
-  color: var(--subtle);
-  font-size: 12.5px;
-}
-.pg-choice input {
-  accent-color: var(--accent);
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  flex: 0 0 auto;
-}
-.st-model,
-.st-base {
-  margin-top: 14px;
 }
 .st-select,
 .st-input {
@@ -1897,40 +1705,14 @@ button.ov-row:hover {
     no-repeat right 12px center;
 }
 .st-select:disabled,
-.st-input:disabled,
-.pg-choice input:disabled {
+.st-input:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-}
-.st-help {
-  margin: 6px 0 0;
-  color: var(--subtle);
-  font-size: 12.5px;
-}
-.st-base code {
-  font: 12.5px var(--font-mono);
-}
-.st-cmd-only {
-  margin-top: 8px;
-}
-.st-keys dd .pg-cmd {
-  margin-top: 8px;
-}
-.st-keys-note {
-  margin: 0;
-  padding: 12px 20px 16px;
-  border-top: 1px solid var(--line-soft);
-  color: var(--muted);
-  font-size: 12.5px;
 }
 @media (max-width: 860px) {
   .st-select,
   .st-input {
     min-height: 44px;
     max-width: none;
-  }
-  .pg-form-foot .ov-btn {
-    width: 100%;
-    justify-content: center;
   }
 }

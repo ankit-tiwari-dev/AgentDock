@@ -86,7 +86,7 @@ function status(port: number, host: string): Promise<number> {
 }
 
 test("listening on every address does not loosen the Host check", async () => {
-  const server = new AgentDockBackendServer({ host: "0.0.0.0", port: 0, codexEnabled: false });
+  const server = new AgentDockBackendServer({ host: "0.0.0.0", port: 0 });
   const { port } = await server.start();
   try {
     assert.equal(await status(port, `127.0.0.1:${port}`), 200);
@@ -120,7 +120,7 @@ function reach(address: string, port: number): Promise<number | "closed"> {
 }
 
 test("regression: outside a container a peer on the network is cut off even with a spoofed Host", async () => {
-  const server = new AgentDockBackendServer({ host: "0.0.0.0", port: 0, codexEnabled: false, env: {} });
+  const server = new AgentDockBackendServer({ host: "0.0.0.0", port: 0, env: {} });
   const { port } = await server.start();
   try {
     assert.equal(await reach("127.0.0.1", port), 200);
@@ -136,7 +136,6 @@ test("in a container the bridge gateway still reaches the server, because Docker
   const server = new AgentDockBackendServer({
     host: "0.0.0.0",
     port: 0,
-    codexEnabled: false,
     env: { AGENTDOCK_IN_CONTAINER: "1" },
   });
   const { port } = await server.start();

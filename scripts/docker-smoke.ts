@@ -33,9 +33,9 @@ function run(cmd: string, args: string[], env?: NodeJS.ProcessEnv): { code: numb
   }
 }
 
-function get(path: string, host = `127.0.0.1:${PORT}`): Promise<{ status: number; body: string }> {
+function get(path: string, host = `127.0.0.1:${PORT}`, method = "GET"): Promise<{ status: number; body: string }> {
   return new Promise((resolve, reject) => {
-    const req = request({ host: "127.0.0.1", port: PORT, path, headers: { host } }, (res) => {
+    const req = request({ host: "127.0.0.1", port: PORT, path, method, headers: { host } }, (res) => {
       let body = "";
       res.setEncoding("utf8");
       res.on("data", (chunk: string) => (body += chunk));
@@ -94,16 +94,8 @@ try {
   const health = await get("/api/health");
   check("GET /api/health answers 200", health.status === 200, String(health.status));
 
-  const settings = await get("/api/supervisor/settings");
-  const view = JSON.parse(settings.body) as { writable?: boolean; writableReason?: string; keys?: unknown };
-  check(
-    "in the container, GET /api/supervisor/settings says not writable and no key is readable",
-    settings.status === 200 &&
-      view.writable === false &&
-      (view.writableReason ?? "").startsWith("Read-only container.") &&
-      JSON.stringify(view.keys) === JSON.stringify({ claude: null, "openai-compatible": null }),
-    settings.body.slice(0, 300),
-  );
+  const post = await get("/api/dashboard/state", `127.0.0.1:${PORT}`, "POST");
+  check("the API is read-only: a POST answers 405", post.status === 405, String(post.status));
 
   const page = await get("/");
   check("the dashboard page is served", page.status === 200 && page.body.includes("<html"), String(page.status));

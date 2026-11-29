@@ -14,13 +14,12 @@ export default {
   forbidden: [
     ...separateParts,
     {
-      name: "backend-no-new-dependency",
-      comment: "The backend's only npm dependency is @anthropic-ai/sdk (D-10); everything else is node: built-ins.",
+      name: "backend-no-npm-dependency",
+      comment: "The backend imports no npm package, only node: built-ins (D-15).",
       severity: "error",
       from: { path: "^backend/src/" },
       to: {
         dependencyTypes: ["npm", "npm-dev", "npm-optional", "npm-peer", "npm-no-pkg", "npm-unknown"],
-        pathNot: "@anthropic-ai/sdk",
       },
     },
     {

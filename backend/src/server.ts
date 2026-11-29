@@ -2,29 +2,12 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { Socket } from "node:net";
 import { join, resolve } from "node:path";
 import { WebSocketBroadcaster } from "./websocket-server.ts";
-import { SupervisorService } from "./supervisor-service.ts";
 import { AuditReadError, type AuditReader, type DashboardEvent } from "./audit-reader.ts";
 import { parseSearchQuery, parseTimelineQuery } from "./event-query.ts";
 import { cacheControl, contentSecurityPolicy, contentType, decodePath, findExportFile } from "./static-files.ts";
-import { CodexRoleService } from "./codex-role-service.ts";
-import { type CodexRoles, type Project, ProjectRegistry } from "./projects.ts";
-import { hasKey, keyStatusCache, type KeyReadOptions } from "./key-reader.ts";
-import { applySettingsChange, listModels, readSettingsView, type SettingsDeps } from "./supervisor-settings.ts";
-import { isInContainer, resolveSupervisor, supervisorHome, type ResolvedSupervisor } from "./provider-resolver.ts";
-import { stdoutLogSink } from "./run-log.ts";
-import {
-  ERROR_MESSAGES,
-  SupervisorError,
-  interviewMode,
-  isAnswerMap,
-  type ProviderName,
-  type RunMode,
-} from "./supervisor-provider.ts";
-import { runSupervisor } from "./supervisor-runner.ts";
-import type { SupervisorInterviewRequest, WSEventMessage } from "./types.ts";
-import type { ReviewResult, SupervisorResult } from "./supervisor-schemas.ts";
+import { ProjectRegistry } from "./projects.ts";
+import type { WSEventMessage } from "./types.ts";
 
-const MAX_BODY_BYTES = 1024 * 1024;
 const POLL_INTERVAL_MS = 1000;
 const TIMELINE_PATH = /^\/api\/sessions\/([^/]+)\/timeline$/;
 
@@ -53,25 +36,8 @@ export interface ServerConfig {
   projectPath?: string;
   /** Several projects, in the order the dashboard lists them; overrides `projectPath`. */
   projectPaths?: string[];
-  /**
-   * Forces Codex on or off, ignoring `supervisor.json` and AGENTDOCK_CODEX, for tests and embedding. Unset, the
-   * supervisor comes from `ctrlplane supervisor use` or AGENTDOCK_CODEX=1, read on every run.
-   */
-  codexEnabled?: boolean;
-  /** The folder holding `supervisor.json`. Defaults to CTRLPLANE_HOME or ~/.ctrlplane; refused if relative or in a project. */
-  supervisorHome?: string;
-  /** The environment the supervisor settings are read from. Defaults to process.env. */
+  /** The environment `AGENTDOCK_IN_CONTAINER` is read from. Defaults to process.env. */
   env?: Record<string, string | undefined>;
-  /** How long one supervisor run may take. Defaults to 3 minutes. */
-  runTimeoutMs?: number;
-  /** Replaces the codex program, for tests: `{ file: process.execPath, prefixArgs: [fakeScript] }`. */
-  codexCommand?: { file: string; prefixArgs: string[] };
-  /** Receives one JSON line per supervisor run. Defaults to stdout. */
-  logSink?: (line: string) => void;
-  /** Replaces the OS keychain tool, for tests. */
-  keychain?: Omit<KeyReadOptions, "inContainer">;
-  /** Replaces the Anthropic API address, for tests. */
-  anthropicBaseUrl?: string;
   /** The Next.js export to serve. Defaults to `frontend/out` next to the backend or the working folder. */
   staticRoot?: string;
   /**
@@ -79,10 +45,6 @@ export interface ServerConfig {
    * the dashboard. Off unless AGENTDOCK_DEV_ORIGIN is set; only a localhost or 127.0.0.1 address is accepted.
    */
   devOrigin?: string;
-  /** Replaces the Codex runner for every project, for tests. */
-  codexRoles?: CodexRoles;
-  /** Replaces the Codex runner per project folder, for tests. */
-  codexRolesFor?: (projectPath: string) => CodexRoles;
 }
 
 /** Only a plain http address on this machine may be named as the dev origin. */
@@ -102,6 +64,11 @@ export function parseDevOrigin(value: string | undefined): string | undefined {
 const LISTEN_HOSTS = ["127.0.0.1", "::1", "0.0.0.0", "::"];
 const LOOPBACK_HOSTS = ["127.0.0.1", "::1"];
 const DEFAULT_PORT = 45820;
+
+/** Set in the image's Dockerfile. */
+function isInContainer(env: Record<string, string | undefined>): boolean {
+  return env.AGENTDOCK_IN_CONTAINER === "1";
+}
 
 export type ListenAddress = { host: string; port: number; loopback: boolean } | { error: string };
 
@@ -134,18 +101,9 @@ export function isLoopbackAddress(address: string | undefined): boolean {
 export class AgentDockBackendServer {
   private server;
   private broadcaster: WebSocketBroadcaster;
-  private supervisor: SupervisorService;
   private projects: ProjectRegistry;
   private pollTimer: ReturnType<typeof setInterval> | undefined;
-  private codexEnabledOverride: boolean | undefined;
-  private supervisorBusy = false;
-  private supervisorHome: string | null;
   private env: Record<string, string | undefined>;
-  private runTimeoutMs: number;
-  private logSink: (line: string) => void;
-  private keychain: Omit<KeyReadOptions, "inContainer"> | undefined;
-  private anthropicBaseUrl: string | undefined;
-  private keySaved: (provider: "claude" | "openai-compatible") => Promise<boolean | null>;
   private staticRoots: string[];
   private devOrigin: string | undefined;
   private port: number;
@@ -155,26 +113,9 @@ export class AgentDockBackendServer {
     this.port = config?.port ?? 45820;
     this.host = config?.host ?? "127.0.0.1";
     this.broadcaster = new WebSocketBroadcaster();
-    this.supervisor = new SupervisorService();
     const paths = config?.projectPaths?.length ? config.projectPaths : [config?.projectPath ?? process.cwd()];
-    const fixedCodex = config?.codexRoles;
-    const codexFor =
-      config?.codexRolesFor ??
-      (fixedCodex
-        ? () => fixedCodex
-        : (projectPath: string) =>
-            new CodexRoleService(projectPath, { command: config?.codexCommand, timeoutMs: config?.runTimeoutMs }));
-    this.projects = new ProjectRegistry(paths, codexFor);
-    this.codexEnabledOverride = config?.codexEnabled;
+    this.projects = new ProjectRegistry(paths);
     this.env = config?.env ?? process.env;
-    this.supervisorHome = supervisorHome(this.env, config?.supervisorHome, paths);
-    this.runTimeoutMs = config?.runTimeoutMs ?? 180_000;
-    this.logSink = config?.logSink ?? stdoutLogSink;
-    this.keychain = config?.keychain;
-    this.anthropicBaseUrl = config?.anthropicBaseUrl;
-    this.keySaved = keyStatusCache((provider) =>
-      hasKey(provider, { ...this.keychain, inContainer: isInContainer(this.env) }),
-    );
     this.devOrigin = parseDevOrigin(config?.devOrigin ?? process.env.AGENTDOCK_DEV_ORIGIN);
     this.staticRoots = config?.staticRoot
       ? [config.staticRoot]
@@ -209,10 +150,6 @@ export class AgentDockBackendServer {
 
   public getBroadcaster(): WebSocketBroadcaster {
     return this.broadcaster;
-  }
-
-  public getSupervisor(): SupervisorService {
-    return this.supervisor;
   }
 
   public async start(): Promise<{ host: string; port: number }> {
@@ -329,41 +266,33 @@ export class AgentDockBackendServer {
         this.sendJson(res, 403, { error: "Forbidden origin" });
         return;
       }
-      res.setHeader("Access-Control-Allow-Methods", "GET, POST");
-      res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+      res.setHeader("Access-Control-Allow-Methods", "GET");
       res.writeHead(204);
       res.end();
       return;
     }
-    if (req.method === "POST") {
-      // A cross-site page can send text/plain without asking first, but not application/json.
-      const contentType = (req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
-      if (contentType !== "application/json") {
-        this.sendJson(res, 415, { error: "Content-Type must be application/json" });
-        return;
-      }
+    // The dashboard only reads the audit log (D-15): nothing here changes state, so no request body is ever read.
+    if (req.method !== "GET") {
+      res.setHeader("Allow", "GET");
+      this.sendJson(res, 405, { error: "Method Not Allowed" });
+      return;
     }
 
     const url = new URL(req.url || "/", `http://${this.host}:${this.port}`);
     const pathname = url.pathname;
 
-    // 2. Health check
-    if (req.method === "GET" && pathname === "/api/health") {
-      void this.supervisorHealth().then((supervisor) =>
-        this.sendJson(res, 200, {
-          status: "ok",
-          service: "AgentDock Backend Platform",
-          version: "0.1.0",
-          uptimeSeconds: Math.floor(process.uptime()),
-          connectedClients: this.broadcaster.getConnectedClientsCount(),
-          codexEnabled: supervisor.provider === "codex",
-          supervisor,
-        }),
-      );
+    if (pathname === "/api/health") {
+      this.sendJson(res, 200, {
+        status: "ok",
+        service: "AgentDock Backend Platform",
+        version: "0.1.0",
+        uptimeSeconds: Math.floor(process.uptime()),
+        connectedClients: this.broadcaster.getConnectedClientsCount(),
+      });
       return;
     }
 
-    if (req.method === "GET" && pathname === "/api/projects") {
+    if (pathname === "/api/projects") {
       this.sendJson(res, 200, {
         projects: this.projects.all().map((project) => ({
           id: project.id,
@@ -375,18 +304,8 @@ export class AgentDockBackendServer {
       return;
     }
 
-    if (pathname === "/api/supervisor/settings" || pathname === "/api/supervisor/models") {
-      this.handleSettings(req, res, pathname, url);
-      return;
-    }
-
     // Requests name a project only by an id this backend gave out; a path is never resolved.
-    const projectRoutes = [
-      "/api/dashboard/state",
-      "/api/supervisor/interview",
-      "/api/reviewer/explain",
-      "/api/events/search",
-    ];
+    const projectRoutes = ["/api/dashboard/state", "/api/events/search"];
     const timelineMatch = TIMELINE_PATH.exec(pathname);
     const project = this.projects.find(url.searchParams.get("project"));
     if ((projectRoutes.includes(pathname) || timelineMatch) && !project) {
@@ -394,12 +313,12 @@ export class AgentDockBackendServer {
       return;
     }
 
-    if (req.method === "GET" && pathname === "/api/dashboard/state") {
+    if (pathname === "/api/dashboard/state") {
       this.readAudit(res, "state", () => [200, project!.reader.snapshot()], true);
       return;
     }
 
-    if (req.method === "GET" && pathname === "/api/events/search") {
+    if (pathname === "/api/events/search") {
       const query = parseSearchQuery(url.searchParams);
       if (!query.ok) {
         this.sendJson(res, 400, { error: query.error, code: "QUERY_INVALID" });
@@ -409,7 +328,7 @@ export class AgentDockBackendServer {
       return;
     }
 
-    if (req.method === "GET" && timelineMatch) {
+    if (timelineMatch) {
       const query = parseTimelineQuery(url.searchParams);
       if (!query.ok) {
         this.sendJson(res, 400, { error: query.error, code: "QUERY_INVALID" });
@@ -423,41 +342,7 @@ export class AgentDockBackendServer {
       return;
     }
 
-    // 3. Supervisor Socratic Interview Endpoint
-    if (req.method === "POST" && pathname === "/api/supervisor/interview") {
-      this.readJsonBody<SupervisorInterviewRequest>(req, res, (body) => {
-        if (!body || !body.featurePrompt) {
-          this.sendJson(res, 400, { error: "Missing required 'featurePrompt'" });
-          return;
-        }
-        if (body.developerAnswers !== undefined && !isAnswerMap(body.developerAnswers)) {
-          this.sendJson(res, 400, { error: "'developerAnswers' must be an object of question id to answer text" });
-          return;
-        }
-
-        const resolved = this.resolveSupervisor();
-        if (resolved.state === "off") {
-          this.sendJson(res, 200, this.supervisor.conductInterview(body));
-          return;
-        }
-        const mode: RunMode = interviewMode(body.developerAnswers);
-        this.runLocked(res, resolved, mode, project!, body, (result) => this.sendJson(res, 200, result));
-      });
-      return;
-    }
-
-    if (req.method === "POST" && pathname === "/api/reviewer/explain") {
-      const resolved = this.resolveSupervisor();
-      if (resolved.state === "off") {
-        this.sendJson(res, 503, new SupervisorError("CODEX_OFF").body());
-        return;
-      }
-      this.runLocked(res, resolved, "review", project!, undefined, (result) => this.sendJson(res, 200, result));
-      return;
-    }
-
-    // 8. Serve Web Dashboard Frontend
-    if (req.method === "GET" && !pathname.startsWith("/api/")) {
+    if (!pathname.startsWith("/api/")) {
       this.serveStatic(res, pathname);
       return;
     }
@@ -497,104 +382,6 @@ export class AgentDockBackendServer {
   }
 
   /**
-   * `ready` means a click would start a model call. The key answer is cached for 30 seconds because the dashboard
-   * asks on every streamed event; a run never uses the cache.
-   */
-  private async supervisorHealth(): Promise<{
-    provider: ProviderName | null;
-    model: string | null;
-    keySaved: boolean | null;
-    ready: boolean;
-  }> {
-    const resolved = this.resolveSupervisor();
-    if (resolved.state !== "on") return { provider: null, model: null, keySaved: null, ready: false };
-    const { provider, model } = resolved;
-    if (provider === "codex") return { provider, model, keySaved: null, ready: true };
-    const keySaved = await this.keySaved(provider);
-    const ready = !isInContainer(this.env) && (provider === "openai-compatible" || keySaved === true);
-    return { provider, model, keySaved, ready };
-  }
-
-  private settingsDeps(): SettingsDeps {
-    return {
-      home: this.supervisorHome,
-      env: this.env,
-      keychain: this.keychain,
-      anthropicBaseUrl: this.anthropicBaseUrl,
-      timeoutMs: this.runTimeoutMs,
-      codexEnabledOverride: this.codexEnabledOverride,
-    };
-  }
-
-  /** User-scope routes, so no `?project=`. Every request already passed the Origin check, and POST the Content-Type check, above. */
-  private handleSettings(req: IncomingMessage, res: ServerResponse, pathname: string, url: URL): void {
-    const reply = (work: Promise<{ status: number; body: unknown }>) =>
-      void work
-        .then(({ status, body }) => this.sendJson(res, status, body))
-        .catch(() => {
-          if (!res.headersSent) this.sendJson(res, 500, { error: "Internal error" });
-        });
-    if (req.method === "GET" && pathname === "/api/supervisor/settings") {
-      reply(readSettingsView(this.settingsDeps()).then((body) => ({ status: 200, body })));
-    } else if (req.method === "POST" && pathname === "/api/supervisor/settings") {
-      this.readJsonBody<unknown>(req, res, (body) => reply(applySettingsChange(body, this.settingsDeps())));
-    } else if (req.method === "GET" && pathname === "/api/supervisor/models") {
-      reply(listModels(url.searchParams.get("provider"), this.settingsDeps()));
-    } else {
-      this.sendJson(res, 404, { error: "Not Found", path: pathname });
-    }
-  }
-
-  /** Read on every request, so `ctrlplane supervisor use` applies without a restart. */
-  private resolveSupervisor(): ResolvedSupervisor {
-    return resolveSupervisor({
-      home: this.supervisorHome,
-      env: this.env,
-      codexEnabledOverride: this.codexEnabledOverride,
-    });
-  }
-
-  /**
-   * One supervisor run at a time across every provider and project: each one is a model session that costs money and
-   * can take minutes. A failure reaches the browser only as its fixed message and code.
-   */
-  private runLocked(
-    res: ServerResponse,
-    resolved: Exclude<ResolvedSupervisor, { state: "off" }>,
-    mode: RunMode,
-    project: Project,
-    body: SupervisorInterviewRequest | undefined,
-    done: (result: SupervisorResult | ReviewResult) => void,
-  ): void {
-    if (this.supervisorBusy) {
-      this.sendJson(res, 409, { error: ERROR_MESSAGES.BUSY({}), code: "BUSY" });
-      return;
-    }
-    this.supervisorBusy = true;
-    runSupervisor({
-      mode,
-      project,
-      resolved,
-      body,
-      deps: {
-        timeoutMs: this.runTimeoutMs,
-        logSink: this.logSink,
-        env: this.env,
-        keychain: this.keychain,
-        anthropicBaseUrl: this.anthropicBaseUrl,
-      },
-    })
-      .then(done)
-      .catch((error: unknown) => {
-        const failure = error instanceof SupervisorError ? error : new SupervisorError("PROVIDER_ERROR");
-        this.sendJson(res, 503, failure.body());
-      })
-      .finally(() => {
-        this.supervisorBusy = false;
-      });
-  }
-
-  /**
    * Answers a live-view read. A database that cannot be read gives 503 and one log line with the route and the
    * SQLite error code: never SQL text, the error message or the search text.
    */
@@ -620,48 +407,6 @@ export class AgentDockBackendServer {
   private sendJson(res: ServerResponse, statusCode: number, data: unknown): void {
     res.writeHead(statusCode, { "Content-Type": "application/json" });
     res.end(JSON.stringify(data));
-  }
-
-  /**
-   * Collects the raw bytes and decodes once, so a character split across two chunks survives.
-   * Answers 413 / 400 / 500 itself and calls `callback` at most once.
-   */
-  private readJsonBody<T>(req: IncomingMessage, res: ServerResponse, callback: (parsed: T | null) => void): void {
-    const chunks: Buffer[] = [];
-    let size = 0;
-    let finished = false;
-    const fail = (status: number, error: string) => {
-      if (finished) return;
-      finished = true;
-      if (!res.headersSent) this.sendJson(res, status, { error });
-    };
-
-    req.on("data", (chunk: Buffer) => {
-      if (finished) return;
-      size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
-        fail(413, `Request body is larger than ${MAX_BODY_BYTES} bytes`);
-        return;
-      }
-      chunks.push(chunk);
-    });
-    req.on("end", () => {
-      if (finished) return;
-      let parsed: T | null;
-      try {
-        parsed = JSON.parse(Buffer.concat(chunks).toString("utf8")) as T;
-      } catch {
-        fail(400, "Invalid JSON body");
-        return;
-      }
-      finished = true;
-      try {
-        callback(parsed);
-      } catch {
-        if (!res.headersSent) this.sendJson(res, 500, { error: "Internal error" });
-      }
-    });
-    req.on("error", () => fail(400, "Could not read request body"));
   }
 }
 

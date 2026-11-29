@@ -8,6 +8,7 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 - **Root cause:** `backend/src/server.ts` sent `Access-Control-Allow-Origin: *`, never checked `Origin` or `Host`, and parsed any body as JSON whatever its `Content-Type`. A `text/plain` POST needs no browser preflight, so even without CORS a plain form could reach the API.
 - **Fix:** no CORS headers. Every request needs a `Host` of this machine on the server's port (stops DNS rebinding). A POST needs either no `Origin` (a non-browser client) or the dashboard's own origin, and `Content-Type: application/json`.
 - **Verification:** `backend/tests/security.test.ts`, the `regression:` tests for the CORS header, the cross-site POST (403), the `text/plain` POST (415) and the foreign `Host` (403). On the old code they got `*`, 200, 200 and 200.
+- **Since D-15:** the API is read-only, so a `text/plain` POST now gets 405 instead of 415; the cross-site POST is still 403.
 
 ## I-2 · FIXED · The WebSocket accepted any site, refused a query string, and blocked shutdown
 
@@ -22,6 +23,7 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 - **Root cause:** `readJsonBody` decoded each chunk to a string on its own and turned every parse error into a `null` body. An exception in a route handler could also call the callback twice.
 - **Fix:** collect raw `Buffer` chunks, decode once at the end, reject over 1 MB with 413, answer `400 Invalid JSON body`, and answer 500 at most once if a handler throws.
 - **Verification:** `regression: a body over 1 MB is rejected with 413`, `regression: a character split across two chunks arrives intact`, `regression: invalid JSON gets a 400 that says so`.
+- **Since D-15:** no route reads a request body; `readJsonBody` and the three tests are removed, and an oversized POST gets 405 unread.
 
 ## I-4 · FIXED · The dashboard rendered event data as HTML
 
@@ -129,6 +131,7 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 - **Root cause:** `backend/src/provider-resolver.ts` and the copied `supervisor-config.ts` used `??`, and nothing refused a relative path.
 - **Fix:** `supervisorHome()` treats empty as `~/.ctrlplane` and refuses a relative home or one inside a `--project` folder (`CONFIG_INVALID`); `supervisor-config.ts` is synced from agentdock-cli.
 - **Verification:** `backend/tests/supervisor-relative-home.test.ts`.
+- **Since D-15:** the supervisor settings and keys are no longer read; `provider-resolver.ts`, `supervisor-config.ts` and the test are removed.
 
 ## I-20 · FIXED · A cross-site GET could spend the saved key
 
@@ -136,6 +139,7 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 - **Root cause:** the `Origin` check in `backend/src/server.ts` ran only on POST.
 - **Fix:** one gate for every method and the WebSocket upgrade: a foreign `Origin`, or `Sec-Fetch-Site` of `cross-site` or `same-site`, gets 403; a page navigation to a non-API path still opens the dashboard; the dev origin still passes.
 - **Verification:** `backend/tests/cross-site-get.test.ts`.
+- **Since D-15:** the supervisor routes are removed; `backend/tests/cross-site-get.test.ts` now covers the audit-log routes.
 
 ## I-21 · FIXED · An unreadable audit log showed as an empty, safe-looking dashboard
 
@@ -150,6 +154,7 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 - **Root cause:** `backend/src/server.ts` chose finalize for any truthy `developerAnswers`; the built-in interview treated `{}` as no answers.
 - **Fix:** one `interviewMode()` in `supervisor-provider.ts`, used by every provider and the built-in interview, needs a non-blank answer; a body whose answers are not strings gets 400; the dashboard and the extension no longer send `{}`.
 - **Verification:** `backend/tests/supervisor-interview-mode.test.ts`.
+- **Since D-15:** the interview route and `supervisor-provider.ts` are removed, with the test.
 
 ## I-23 · FIXED · Three routes no client called, one of them pushing frames to every dashboard
 
@@ -157,6 +162,7 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 - **Root cause:** left over from earlier designs in `backend/src/server.ts`.
 - **Fix:** the routes, the WebSocket message types no one read, `checkTrajectoryForLoops` and `backend/src/token-pricing.ts` are deleted. The removed assertions are `CONSTRAINTS.md` exception E1.
 - **Verification:** `regression: the routes no client called answer 404` (`backend/tests/security.test.ts`).
+- **Since D-15:** the test is `regression: the removed and never-called routes answer 404 to a GET and 405 to a POST`.
 
 ## I-24 · FIXED · The extension offered a key box whose keys nothing read
 
@@ -199,6 +205,7 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 - **Root cause:** no icon in the app; one `Cache-Control` value for every static file (`backend/src/server.ts`); the models effect in `frontend/src/components/settings.tsx` depended on the whole settings object.
 - **Fix:** `frontend/src/app/icon.svg`; `public, max-age=31536000, immutable` for `/_next/static/` only; `modelListFor()` in `frontend/src/lib/settings.ts` decides from the picked provider and its key.
 - **Verification:** `regression:` tests in `backend/tests/static-serving.test.ts`, `frontend/tests/assets.test.ts` and `frontend/tests/settings.test.ts`.
+- **Since D-15:** the Settings page, `frontend/src/lib/settings.ts` and `frontend/tests/settings.test.ts` are removed; the icon and caching fixes stand.
 
 ## I-30 · FIXED · The image shipped six known OpenSSL and zlib vulnerabilities
 
