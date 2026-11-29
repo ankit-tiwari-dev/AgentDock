@@ -54,12 +54,20 @@ Measured 2026-11-21 with `npm run test:coverage` (Node 26.13, Windows). The 0.5 
 
 A row whose Rule names a floor-guard rule (`assertion-removed`, `test-deleted`, …) and whose Path holds backticked globs makes `scripts/floor-guard.ts` accept those findings until the Expires date. Adding a row is itself a floor finding once this file is on `main`, so every exception reaches a reviewer.
 
+A new row passes CI only with the developer's sign-off (D-16):
+
+1. Add the row in the same pull request as the change it covers, with every cell filled: ID (`E<n>` or `W<n>`), the floor rule, at least one backticked path, a reason a reviewer can judge, an `@owner`, and an expiry in the future and at most a year away.
+2. The developer reads the row in the diff and adds the `exception-approved` label to the pull request. CI re-runs, and `check:floor` lets complete new rows pass, printing each signed-off ID.
+3. The label signs off new rows and nothing else. A deleted test, a removed assertion, a skipped test or a weakened rule that no row covers still fails, and so does an incomplete row. Locally and without the label, a new row always fails.
+4. The label stays on through later pushes, so remove and re-add it when the rows change. Agents cannot add it: agentdock-cli's always-on `RULE-BLOCK-SELF-SIGNOFF` denies a `gh` command that does.
+
 | ID  | Rule              | Path                            | Reason                                                                                                                                                                   | Owner             | Expires    |
 | --- | ----------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- | ---------- |
 | E1  | assertion-removed | `backend/tests/backend.test.ts` | The loop-check and cost tests covered `/api/supervisor/loop-check` and `/api/cost/calculate`, which were deleted with their code (L1); nothing is left for them to test. | @ankit-tiwari-dev | 2027-02-20 |
 
 ## Known gaps
 
+- A pull request's CI runs that pull request's own workflow and `floor-guard.ts`, so a change to either could set the sign-off without the label. The label is a signal for an honest change, not a guard against a hostile one; changes to `.github/workflows/` and `scripts/floor-guard.ts` need a careful read.
 - The page check runs the built dashboard against the real backend, but only in CI: it needs `npm run build` and a Chrome install, and takes over two minutes.
 - Coverage does not see the React components (`frontend/src/components/*.tsx`): the tests run under Node, which does not load `.tsx`. The build and the page check are what exercise them.
 
