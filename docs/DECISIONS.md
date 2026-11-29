@@ -167,3 +167,14 @@ The approval window D-6 names now lives in `backend/src/audit-reader.ts` and rea
 - The lockfile scan in `security.yml` does not see the base image's Alpine packages. The pinned `node:24-alpine` shipped six known OpenSSL and zlib vulnerabilities, one critical, that Alpine had already fixed while the Node image had not been rebuilt (I-30). `apk upgrade` takes those fixes; the base digest still decides Node and everything else.
 
 **Rules out:** Docker Hub or any second registry; publishing without the scan or the attestation; a scan on every pull request (the release blocks instead, so no new merge check). The cost is that two builds of the same commit can differ in Alpine patch versions.
+
+## D-16 · A new CONSTRAINTS.md exception passes CI only with the developer's `exception-approved` label
+
+**Decision:** `check:floor` still fails on every new exception row by default, locally and in CI. The CONSTRAINTS job sets `CONSTRAINTS_EXCEPTION_APPROVED=1` only when the pull request carries the `exception-approved` label, and the workflow re-runs on `labeled` and `unlabeled`. With that flag, `signOff()` in `scripts/floor-guard.ts` lets a new row pass when `exceptionRowProblem()` finds it complete (ID, rule, backticked path, a reason of at least 20 characters, an `@owner`, an expiry in the future and at most a year away); every other floor finding still fails. `scripts/floor-guard.ts` is the same file as agentdock-cli's (its D-26).
+
+**Why:**
+
+- The `main` ruleset requires the CONSTRAINTS check and has no bypass list. A pull request that rightly deletes tests with their feature needs an exception row, and that row failed the required check with no way through.
+- A bypass on the ruleset would skip every required check at once. The label skips one finding, for rows a person read.
+
+**Rules out:** signing off anything but a complete new exception row. The label stays on through later pushes, and a pull request's CI runs its own workflow and guard, so this is a signal for honest changes, not a boundary.
