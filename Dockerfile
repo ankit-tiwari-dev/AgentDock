@@ -12,7 +12,6 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
 COPY backend/package.json backend/
 COPY frontend/package.json frontend/
-COPY extension/package.json extension/
 RUN npm ci --no-audit --no-fund
 COPY frontend frontend
 RUN npm run build

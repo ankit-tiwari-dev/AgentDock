@@ -11,10 +11,10 @@ Find problems and record them. Do not fix code. The only file you edit is `ISSUE
 Discover them from the tree; do not assume the list below is complete.
 
 ```bash
-git ls-files backend/src frontend/src extension/src scripts | sed 's|/[^/]*$||' | sort -u | grep -v '/tests$'
+git ls-files backend/src frontend/src scripts | sed 's|/[^/]*$||' | sort -u | grep -v '/tests$'
 ```
 
-Today that gives `backend/src`, `extension/src`, `frontend/src/app`, `frontend/src/components`, `frontend/src/lib` and `scripts`. Audit one module, or all of them in that order when no module is named.
+Today that gives `backend/src`, `frontend/src/app`, `frontend/src/components`, `frontend/src/lib` and `scripts`. Audit one module, or all of them in that order when no module is named.
 
 ## 2. Load what is already known
 

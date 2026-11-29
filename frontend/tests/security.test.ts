@@ -27,7 +27,7 @@ test("regression: the connection badge does not claim the daemon is connected", 
 });
 
 test("regression: every entry point named in a workspace package.json exists", () => {
-  for (const workspace of ["backend", "frontend", "extension"]) {
+  for (const workspace of ["backend", "frontend"]) {
     const dir = join(import.meta.dirname, "..", "..", workspace);
     const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as {
       main?: string;

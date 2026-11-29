@@ -13,13 +13,5 @@
     "erasableSyntaxOnly": true,
     "noEmit": true
   },
-  "include": [
-    "scripts/**/*",
-    "backend/src/**/*",
-    "backend/tests/**/*",
-    "frontend/src/**/*.ts",
-    "frontend/tests/**/*",
-    "extension/src/**/*",
-    "extension/tests/**/*"
-  ]
+  "include": ["scripts/**/*", "backend/src/**/*", "backend/tests/**/*", "frontend/src/**/*.ts", "frontend/tests/**/*"]
 }

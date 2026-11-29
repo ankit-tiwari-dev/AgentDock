@@ -220,7 +220,7 @@ export class AgentDockBackendServer {
     return [`127.0.0.1:${this.port}`, `localhost:${this.port}`, `[::1]:${this.port}`].includes(host.toLowerCase());
   }
 
-  /** No Origin means a non-browser client (the editor extension, curl). A browser must be on the dashboard itself. */
+  /** No Origin means a non-browser client (curl, a script). A browser must be on the dashboard itself. */
   private isAllowedOrigin(origin: string | undefined): boolean {
     if (origin === undefined) return true;
     if (this.devOrigin !== undefined && origin.toLowerCase() === this.devOrigin) return true;

@@ -1,6 +1,6 @@
 # AgentDock Platform
 
-> The local web dashboard, backend and editor-extension prototype for [AgentDock](https://github.com/ankit-tiwari-dev/agentdock-cli).
+> The local web dashboard and its read-only backend for [AgentDock](https://github.com/ankit-tiwari-dev/agentdock-cli).
 
 [![CI](https://github.com/ankit-tiwari-dev/AgentDock/actions/workflows/ci.yml/badge.svg)](https://github.com/ankit-tiwari-dev/AgentDock/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.18-blue)](https://nodejs.org)
@@ -9,11 +9,10 @@ The supervisor itself (hooks, policy engine, audit trail, context packs) lives i
 
 ## What is here
 
-| Workspace    | What it is                                                                                                                                                                                                                       |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `backend/`   | A plain `node:http` server on `127.0.0.1:45820`. It reads a project's audit log, serves it as JSON and as a live WebSocket stream (`/ws/events`), and serves the built dashboard. It answers only GET and calls no model (D-15). |
-| `frontend/`  | The dashboard, a Next.js app exported to static files in `frontend/out`: Overview, Waiting on you, Sessions, Rules and Project (`docs/DECISIONS.md` → D-7, D-15).                                                                |
-| `extension/` | Sidebar webview, message handling and key storage for an editor extension. It is not yet a loadable extension: there is no `activate` entry point and no build step (`ISSUE.md` → I-6).                                          |
+| Workspace   | What it is                                                                                                                                                                                                                       |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backend/`  | A plain `node:http` server on `127.0.0.1:45820`. It reads a project's audit log, serves it as JSON and as a live WebSocket stream (`/ws/events`), and serves the built dashboard. It answers only GET and calls no model (D-15). |
+| `frontend/` | The dashboard, a Next.js app exported to static files in `frontend/out`: Overview, Waiting on you, Sessions, Rules and Project (`docs/DECISIONS.md` → D-7, D-15).                                                                |
 
 ### Where the data comes from
 
@@ -90,7 +89,7 @@ The backend binds to `127.0.0.1` by default and has no login. Outside the contai
 - a browser request comes from the dashboard's own origin, so other websites cannot read the API;
 - the method is GET. Anything else gets 405 and its body is never read: the dashboard only reads (D-15).
 
-It sends no CORS headers, except to the one dev origin you name with `AGENTDOCK_DEV_ORIGIN`. Requests with no `Origin` (the extension, `curl`) are allowed, because any local process can already reach a local port. The dashboard page is served with a Content Security Policy that runs only its own scripts. Why no token: [`docs/DECISIONS.md`](docs/DECISIONS.md) → D-2.
+It sends no CORS headers, except to the one dev origin you name with `AGENTDOCK_DEV_ORIGIN`. Requests with no `Origin` (`curl`, a script) are allowed, because any local process can already reach a local port. The dashboard page is served with a Content Security Policy that runs only its own scripts. Why no token: [`docs/DECISIONS.md`](docs/DECISIONS.md) → D-2.
 
 ## Development
 

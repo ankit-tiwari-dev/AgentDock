@@ -1,6 +1,6 @@
 ## What changed and why
 
-<!-- Two or three plain sentences: what a user of the dashboard or extension notices, and why it was needed. -->
+<!-- Two or three plain sentences: what a user of the dashboard notices, and why it was needed. -->
 
 ## How it was verified
 

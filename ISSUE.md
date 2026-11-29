@@ -39,11 +39,12 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 - **Fix:** a CSP of `default-src 'none'` with a fresh script nonce per page. Click handlers are attached from the script. The questions are built with DOM calls. Offline, the extension posts `backend_offline` and the sidebar shows that message. The alert waits for `key_saved`.
 - **Verification:** `extension/tests/security.test.ts`. All five tests failed on the old code (no CSP, `innerHTML` with data, `['interview_locked', 'interview_result']` instead of `['backend_offline', 'backend_offline']`, `(sk-...)` present).
 
-## I-6 · FOUND · The editor extension cannot load
+## I-6 · FIXED · The editor extension cannot load
 
 - **Symptoms:** installing the extension registers no command and no sidebar.
 - **Root cause:** `extension/src/extension.ts` exports `activateExtension` but no `activate`/`deactivate`, and never calls `registerWebviewViewProvider` or `registerCommand`. `main` points at a `.ts` file with no build step, and `engines.vscode` is `^1.85`, whose runtime cannot strip types. The `run_verification` and `open_browser_dashboard` messages and the `modelProvider`, `modelName` and `backendPort` settings are declared but never handled.
 - **Fix (proposed):** decide the extension's scope first, then add a build to JavaScript, an `activate` that registers the view and commands, and a packaging ignore list.
+- **Closed:** `extension/` is removed (D-15, agentdock-cli D-17); editor work moves out of this repo.
 
 ## I-7 · FIXED · The dashboard showed sample data as if it were live
 
