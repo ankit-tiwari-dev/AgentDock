@@ -176,11 +176,11 @@ The approval window D-6 names now lives in `backend/src/audit-reader.ts` and rea
 
 ## D-15 · The dashboard is read-only and calls no model
 
-**Decision:** AgentDock holds no keys and calls no model provider (agentdock-cli D-21). The backend answers only GET: after the Host and Origin checks (D-2, D-13), any other method gets 405 with `Allow: GET` and its body is never read, and the dev-origin preflight allows only GET. The Plan & review and Settings pages, the `/api/supervisor/*` and `/api/reviewer/explain` routes, the `supervisor` field of `/api/health`, and the backend's one npm dependency, `@anthropic-ai/sdk`, are gone. The backend imports only `node:` built-ins, and dependency-cruiser's `backend-no-npm-dependency` rule enforces that.
+**Decision:** the dashboard holds no keys and calls no model provider. Supervision, both the deterministic rules and the optional Supervisor that agentdock-cli runs through the developer's own harness CLI (agentdock-cli D-25), lives only in agentdock-cli; the dashboard is a read-only viewer of what it records. The backend answers only GET: after the Host and Origin checks (D-2, D-13), any other method gets 405 with `Allow: GET` and its body is never read, and the dev-origin preflight allows only GET. The Plan & review and Settings pages, the `/api/supervisor/*` and `/api/reviewer/explain` routes, the `supervisor` field of `/api/health`, and the backend's one npm dependency, `@anthropic-ai/sdk`, are gone. The backend imports only `node:` built-ins, and dependency-cruiser's `backend-no-npm-dependency` rule enforces that.
 
 **Why:**
 
-- An AI supervisor costs tokens on every run and can itself be wrong. AgentDock's job is to keep agents inside the design the team chose, and that check has to be deterministic: the CLI's rules decide and the audit log records. The dashboard only shows the result.
+- Every decision about an agent's tool call is made where the call happens: in the CLI's hook, by its rules first and by its Supervisor only for what the rules hand it (agentdock-cli D-25). A second model in the dashboard would cost tokens, hold keys behind a web server, and decide nothing the hook does not already decide. The dashboard only shows the result.
 - With no write route left, a POST gate guarding nothing would be dead code the next write endpoint inherits. A flat 405 makes "the dashboard cannot change anything" true by construction.
 - No keys means no keychain reads, no `CTRLPLANE_HOME` lookups and no outbound calls, so the threat surface is just the local audit log behind the browser gate.
 
