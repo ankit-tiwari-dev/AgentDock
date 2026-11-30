@@ -11,7 +11,5 @@
 **/*.db
 **/*.db-wal
 **/*.db-shm
-extension/src
-extension/tests
 docs
 scripts

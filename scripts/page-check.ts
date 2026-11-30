@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 
-export const PAGES = ["overview", "waiting", "sessions", "rules", "plan", "project", "settings"];
+export const PAGES = ["overview", "waiting", "sessions", "rules", "project"];
 export const ROWS = { lcp: "Page LCP", cls: "Page CLS", a11y: "Accessibility" } as const;
 
 const ROOT = join(import.meta.dirname, "..");

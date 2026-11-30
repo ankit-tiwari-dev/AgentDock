@@ -1,8 +1,5 @@
 import { basename, resolve } from "node:path";
 import { AuditReader } from "./audit-reader.ts";
-import type { SupervisorProvider } from "./supervisor-provider.ts";
-
-export type CodexRoles = SupervisorProvider;
 
 export interface ProjectInfo {
   id: string;
@@ -12,7 +9,6 @@ export interface ProjectInfo {
 
 export interface Project extends ProjectInfo {
   reader: AuditReader;
-  codex: CodexRoles;
 }
 
 /** One entry per distinct folder, in the order given; the id is what requests use, so they never carry a path. */
@@ -43,11 +39,10 @@ export function projectIds(paths: string[]): ProjectInfo[] {
 export class ProjectRegistry {
   private readonly projects: Project[];
 
-  constructor(paths: string[], codexFor: (projectPath: string) => CodexRoles) {
+  constructor(paths: string[]) {
     this.projects = projectIds(paths).map((info) => ({
       ...info,
       reader: new AuditReader(info.projectPath),
-      codex: codexFor(info.projectPath),
     }));
   }
 

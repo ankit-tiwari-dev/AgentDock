@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Use when adding or changing a feature in the AgentDock dashboard, backend or extension. Plans small steps, waits for approval, writes tests first, implements, runs make ci, and records a DECISIONS entry when a design choice is made.
+description: Use when adding or changing a feature in the AgentDock dashboard or backend. Plans small steps, waits for approval, writes tests first, implements, runs make ci, and records a DECISIONS entry when a design choice is made.
 argument-hint: <what the feature should do>
 ---
 

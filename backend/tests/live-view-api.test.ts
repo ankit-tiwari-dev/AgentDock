@@ -116,7 +116,7 @@ test("an unknown project gives 404, and a timeline for a session of the other pr
   }
 });
 
-test("a bad Host header is refused as today, and POST, PUT and DELETE on the new paths are not served", async () => {
+test("a bad Host header is refused as today, and POST, PUT and DELETE on the new paths are refused with 405", async () => {
   const [a, b] = twoProjects();
   try {
     await withServer([a.dir, b.dir], async (base, [ida], port) => {
@@ -131,7 +131,7 @@ test("a bad Host header is refused as today, and POST, PUT and DELETE on the new
             headers: { "Content-Type": "application/json" },
             body: "{}",
           });
-          assert.equal(res.status, 404, `${method} ${path}`);
+          assert.equal(res.status, 405, `${method} ${path}`);
         }
       }
     });
@@ -219,8 +219,6 @@ test("no backend source file reads the home folder or a .claude path", () => {
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".ts"))) {
     const text = readFileSync(join(dir, file), "utf8");
     assert.ok(!text.includes('".claude"') && !text.includes("'.claude'"), `${file} names .claude`);
-    // The supervisor settings live in $CTRLPLANE_HOME, which defaults to ~/.ctrlplane.
-    if (["provider-resolver.ts", "supervisor-config.ts"].includes(file)) continue;
     assert.ok(!text.includes("homedir("), `${file} reads the home folder`);
   }
 });

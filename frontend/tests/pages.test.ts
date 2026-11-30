@@ -40,8 +40,9 @@ test("the page comes from the address hash, and anything unknown opens the Overv
   assert.equal(pageFromHash("#coach"), "overview");
 });
 
-test("the Settings page comes from #settings", () => {
-  assert.equal(pageFromHash("#settings"), "settings");
+test("regression: an old link to the removed Settings or Plan & review page opens the Overview", () => {
+  assert.equal(pageFromHash("#settings"), "overview");
+  assert.equal(pageFromHash("#plan"), "overview");
 });
 
 test("an approval request ran only if the same session later completed the same command", () => {

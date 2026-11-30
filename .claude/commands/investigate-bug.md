@@ -1,5 +1,5 @@
 ---
-description: Find and fix the root cause of a bug in the dashboard, backend or extension. Ground truth from the audit log and backend output first, then narrow the failing stage, then fix at the root with a regression test.
+description: Find and fix the root cause of a bug in the dashboard or backend. Ground truth from the audit log and backend output first, then narrow the failing stage, then fix at the root with a regression test.
 argument-hint: <what the developer saw>
 ---
 

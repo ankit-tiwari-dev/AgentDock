@@ -1,10 +1,9 @@
 "use client";
 
 import { type DashboardSnapshot, formatUptime } from "@/lib/events";
-import { type SupervisorHealth, supervisorLabel } from "@/lib/settings";
 import { CommandLine, PageHead } from "./page-parts";
 
-export type Health = { version?: string; uptimeSeconds?: number; supervisor?: SupervisorHealth };
+export type Health = { version?: string; uptimeSeconds?: number };
 
 const AGENTS = [
   ["Claude Code", "claude"],
@@ -75,23 +74,6 @@ export default function Project({
                 </>
               ) : (
                 <span className="pg-warn">Not reachable</span>
-              )}
-            </dd>
-            <dt>Supervisor</dt>
-            <dd>
-              {health?.supervisor?.provider ? (
-                <>
-                  <span className={health.supervisor.ready ? "pg-good" : "pg-warn"}>
-                    {health.supervisor.ready ? "Ready" : "Not ready"}
-                  </span>
-                  . {supervisorLabel(health.supervisor).replace("Supervisor: ", "")}. Change it in{" "}
-                  <a href="#settings">Settings</a>.
-                </>
-              ) : (
-                <>
-                  <span className="pg-warn">Off</span>. Plan &amp; review uses the built-in supervisor. Turn one on with{" "}
-                  <code>ctrlplane supervisor use</code>.
-                </>
               )}
             </dd>
           </dl>

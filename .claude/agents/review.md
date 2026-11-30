@@ -25,7 +25,7 @@ For a PR, review against its base branch, which is not `main` when PRs are stack
 
 ## 3. Read the code around the change
 
-For each changed function, read the whole function, its callers (`grep -rn "<name>(" backend frontend extension scripts`) and its tests. A diff alone hides the caller that breaks.
+For each changed function, read the whole function, its callers (`grep -rn "<name>(" backend frontend scripts`) and its tests. A diff alone hides the caller that breaks.
 
 ## 4. Check
 
@@ -34,7 +34,7 @@ For each changed function, read the whole function, its callers (`grep -rn "<nam
 - Every route and the WebSocket upgrade still go through the `Host` and `Origin` checks. A POST still needs `application/json`.
 - No new CORS header, except for the `AGENTDOCK_DEV_ORIGIN` path.
 - No `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML` or `insertAdjacentHTML`.
-- The CSP in `backend/src/static-files.ts` gains no host. The extension webview keeps `default-src 'none'` and its nonce.
+- The CSP in `backend/src/static-files.ts` gains no host.
 - The audit log stays read-only. Nothing writes to `.ctrlplane/`.
 - No secret, token or full tool input in a log line or an error message.
 

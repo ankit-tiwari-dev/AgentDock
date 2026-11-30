@@ -4,14 +4,20 @@ import { request } from "node:http";
 import { AgentDockBackendServer, parseDevOrigin } from "../src/server.ts";
 
 function call(port: number, method: string, path: string, origin: string, body?: string, site?: string) {
-  return new Promise<{ status: number; allow: unknown }>((resolve, reject) => {
+  return new Promise<{ status: number; allow: unknown; methods: unknown }>((resolve, reject) => {
     const headers: Record<string, string> = { Origin: origin };
     if (site !== undefined) headers["Sec-Fetch-Site"] = site;
     if (body !== undefined) headers["Content-Type"] = "application/json";
-    if (method === "OPTIONS") headers["Access-Control-Request-Method"] = "POST";
+    if (method === "OPTIONS") headers["Access-Control-Request-Method"] = "GET";
     const req = request({ host: "127.0.0.1", port, method, path, headers }, (res) => {
       res.resume();
-      res.on("end", () => resolve({ status: res.statusCode ?? 0, allow: res.headers["access-control-allow-origin"] }));
+      res.on("end", () =>
+        resolve({
+          status: res.statusCode ?? 0,
+          allow: res.headers["access-control-allow-origin"],
+          methods: res.headers["access-control-allow-methods"],
+        }),
+      );
     });
     req.on("error", reject);
     req.end(body);
@@ -19,7 +25,7 @@ function call(port: number, method: string, path: string, origin: string, body?:
 }
 
 async function withServer(devOrigin: string | undefined, fn: (port: number) => Promise<void>) {
-  const server = new AgentDockBackendServer({ port: 0, devOrigin, codexEnabled: false });
+  const server = new AgentDockBackendServer({ port: 0, devOrigin });
   const { port } = await server.start();
   try {
     await fn(port);
@@ -28,26 +34,29 @@ async function withServer(devOrigin: string | undefined, fn: (port: number) => P
   }
 }
 
-const interview = JSON.stringify({ featurePrompt: "Add a login page" });
+const body = JSON.stringify({});
 
 test("without a dev origin, the Next.js dev port is just another website", async () => {
   await withServer(undefined, async (port) => {
-    const post = await call(port, "POST", "/api/supervisor/interview", "http://localhost:3000", interview);
+    const post = await call(port, "POST", "/api/dashboard/state", "http://localhost:3000", body);
     assert.equal(post.status, 403);
     assert.equal(post.allow, undefined);
-    assert.equal((await call(port, "OPTIONS", "/api/supervisor/interview", "http://localhost:3000")).status, 403);
+    assert.equal((await call(port, "OPTIONS", "/api/dashboard/state", "http://localhost:3000")).status, 403);
   });
 });
 
-test("the named dev origin may call the API and read the answer; no other origin may", async () => {
+test("the named dev origin may read the API, preflights only GET, and gets 405 for anything else; no other origin may", async () => {
   await withServer("http://localhost:3000", async (port) => {
-    const preflight = await call(port, "OPTIONS", "/api/supervisor/interview", "http://localhost:3000");
+    const preflight = await call(port, "OPTIONS", "/api/dashboard/state", "http://localhost:3000");
     assert.equal(preflight.status, 204);
     assert.equal(preflight.allow, "http://localhost:3000");
-    const post = await call(port, "POST", "/api/supervisor/interview", "http://localhost:3000", interview);
-    assert.equal(post.status, 200);
-    assert.equal(post.allow, "http://localhost:3000");
-    const other = await call(port, "POST", "/api/supervisor/interview", "http://localhost:3001", interview);
+    assert.equal(preflight.methods, "GET");
+    const read = await call(port, "GET", "/api/dashboard/state", "http://localhost:3000");
+    assert.equal(read.status, 200);
+    assert.equal(read.allow, "http://localhost:3000");
+    const post = await call(port, "POST", "/api/dashboard/state", "http://localhost:3000", body);
+    assert.equal(post.status, 405);
+    const other = await call(port, "POST", "/api/dashboard/state", "http://localhost:3001", body);
     assert.equal(other.status, 403);
     assert.equal(other.allow, undefined);
   });

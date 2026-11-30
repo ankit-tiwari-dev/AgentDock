@@ -27,7 +27,7 @@ test("regression: the connection badge does not claim the daemon is connected", 
 });
 
 test("regression: every entry point named in a workspace package.json exists", () => {
-  for (const workspace of ["backend", "frontend", "extension"]) {
+  for (const workspace of ["backend", "frontend"]) {
     const dir = join(import.meta.dirname, "..", "..", workspace);
     const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as {
       main?: string;
@@ -40,16 +40,10 @@ test("regression: every entry point named in a workspace package.json exists", (
   }
 });
 
-test("regression: the Settings page has no key or base URL input", () => {
-  const text = readFileSync(join(srcDir, "components", "settings.tsx"), "utf8");
-  // Keys and the base URL are set only with the CLI, so the page can never send one to the backend.
-  assert.equal(/<textarea/.test(text), false, "textarea");
-  assert.equal(/type="password"/.test(text), false, "password field");
-  const inputs = text.match(/<input\b[\s\S]*?\/>/g) ?? [];
-  assert.ok(inputs.length >= 2, "the provider radios and the Codex model box were not found");
-  for (const input of inputs) {
-    assert.ok(/type="radio"[\s\S]*name="provider"/.test(input) || /id="st-model-input"/.test(input), input);
+test("regression: the dashboard only reads: no request sets a method or sends a body (D-15)", () => {
+  // The backend refuses anything but GET; a page that sent one would fail only at run time.
+  for (const { path, text } of sources(srcDir)) {
+    assert.equal(/\bmethod\s*:/.test(text), false, `${path} sets a request method`);
+    assert.equal(/\bbody\s*:\s*JSON\.stringify/.test(text), false, `${path} sends a request body`);
   }
-  const bodies = text.match(/JSON\.stringify\([^)]*\)/g) ?? [];
-  assert.deepEqual(bodies, ["JSON.stringify({ provider: picked, model: chosenModel })"]);
 });

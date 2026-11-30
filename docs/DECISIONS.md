@@ -26,6 +26,8 @@ Each entry: the decision, why, and what it rules out.
 
 ## D-3 · An AI supervisor runs only when turned on
 
+**Superseded by D-15.** The model-provider stack this entry governed is removed.
+
 **Decision:** Plan & review calls an AI supervisor (Codex, Claude or an OpenAI-compatible server), to plan and to explain changes, only when one is turned on: with `ctrlplane supervisor use`, or, when no `supervisor.json` exists, by starting the backend with `AGENTDOCK_CODEX=1`. One run at a time across every provider and project. Otherwise planning uses the built-in interview and explaining says how to turn a supervisor on.
 
 **Why:** each run is a paid model session that reads the repository and can take minutes. A dashboard click, or a stray request, should not start one by default.
@@ -76,7 +78,7 @@ Each entry: the decision, why, and what it rules out.
 
 **Rules out:** "Approved" or "Denied" labels, and a page of every rule with on/off switches, until the CLI records the answer and can export its rules.
 
-A seventh page, Settings, was added later (D-9).
+A seventh page, Settings, was added later (D-9). D-15 removed Plan & review and Settings, so five pages remain: Overview, Waiting on you, Sessions, Rules and Project.
 
 ## D-8 · Several projects come from repeated `--project` flags, and requests name them by id
 
@@ -92,6 +94,8 @@ A seventh page, Settings, was added later (D-9).
 
 ## D-9 · The dashboard may change the supervisor's provider and model, nothing else
 
+**Superseded by D-15.** The model-provider stack this entry governed is removed.
+
 **Decision:** `POST /api/supervisor/settings` rewrites `$CTRLPLANE_HOME/supervisor.json` with a new provider and model. The body must be exactly `{provider, model}`; the route answers 409 when the file does not exist, 503 in Docker or when the file cannot be written, and 400 for `openai-compatible` without a saved base URL. It keeps the saved base URL and writes through a temp file and a rename. It passes the same Host, Origin and `application/json` checks as every POST (D-2) and never touches the keychain. A seventh dashboard page, Settings, uses it.
 
 **Why:**
@@ -103,6 +107,8 @@ A seventh page, Settings, was added later (D-9).
 **Rules out:** setting or removing a key, setting the base URL, and creating `supervisor.json` from the dashboard. This amends D-8's "no write endpoint" for this one file.
 
 ## D-10 · Claude through the official SDK, pinned and loaded only when used
+
+**Superseded by D-15.** The model-provider stack this entry governed is removed.
 
 **Decision:** the Claude supervisor uses `@anthropic-ai/sdk` at an exact version, imported the first time a Claude run or model list happens. The Docker image ships without `node_modules`, and API providers refuse to run there. The Anthropic address is fixed, so `ANTHROPIC_BASE_URL` in the backend's environment cannot send the saved key elsewhere, and `ANTHROPIC_AUTH_TOKEN` is never sent.
 
@@ -167,6 +173,18 @@ The approval window D-6 names now lives in `backend/src/audit-reader.ts` and rea
 - The lockfile scan in `security.yml` does not see the base image's Alpine packages. The pinned `node:24-alpine` shipped six known OpenSSL and zlib vulnerabilities, one critical, that Alpine had already fixed while the Node image had not been rebuilt (I-30). `apk upgrade` takes those fixes; the base digest still decides Node and everything else.
 
 **Rules out:** Docker Hub or any second registry; publishing without the scan or the attestation; a scan on every pull request (the release blocks instead, so no new merge check). The cost is that two builds of the same commit can differ in Alpine patch versions.
+
+## D-15 · The dashboard is read-only and calls no model
+
+**Decision:** the dashboard holds no keys and calls no model provider. Supervision, both the deterministic rules and the optional Supervisor that agentdock-cli runs through the developer's own harness CLI (agentdock-cli D-25), lives only in agentdock-cli; the dashboard is a read-only viewer of what it records. The backend answers only GET: after the Host and Origin checks (D-2, D-13), any other method gets 405 with `Allow: GET` and its body is never read, and the dev-origin preflight allows only GET. The Plan & review and Settings pages, the `/api/supervisor/*` and `/api/reviewer/explain` routes, the `supervisor` field of `/api/health`, and the backend's one npm dependency, `@anthropic-ai/sdk`, are gone. The backend imports only `node:` built-ins, and dependency-cruiser's `backend-no-npm-dependency` rule enforces that.
+
+**Why:**
+
+- Every decision about an agent's tool call is made where the call happens: in the CLI's hook, by its rules first and by its Supervisor only for what the rules hand it (agentdock-cli D-25). A second model in the dashboard would cost tokens, hold keys behind a web server, and decide nothing the hook does not already decide. The dashboard only shows the result.
+- With no write route left, a POST gate guarding nothing would be dead code the next write endpoint inherits. A flat 405 makes "the dashboard cannot change anything" true by construction.
+- No keys means no keychain reads, no `CTRLPLANE_HOME` lookups and no outbound calls, so the threat surface is just the local audit log behind the browser gate.
+
+**Rules out:** planning, explaining or summarizing with a model in the dashboard; storing or reading keys; any write endpoint without a new decision; an npm dependency in the backend. A change summary will come from the audit log, which the daemon writes (agentdock-cli D-23). This supersedes D-3, D-9 and D-10, and amends D-7's page list. The editor extension is removed too (agentdock-cli D-17): it never loaded (I-6), and its sidebar called the removed interview route.
 
 ## D-16 · A new CONSTRAINTS.md exception passes CI only with the developer's `exception-approved` label
 

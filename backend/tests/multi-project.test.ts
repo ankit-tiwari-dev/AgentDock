@@ -119,13 +119,9 @@ test("security: a project the backend did not list, or a path, is refused with 4
         const state = await fetch(`${base}/api/dashboard/state?project=${project}`);
         assert.equal(state.status, 404, `state ?project=${project}`);
         assert.deepEqual(await state.json(), { error: "Unknown project" });
-        for (const path of ["/api/supervisor/interview", "/api/reviewer/explain"]) {
-          const post = await fetch(`${base}${path}?project=${project}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ featurePrompt: "Add a flag" }),
-          });
-          assert.equal(post.status, 404, `${path} ?project=${project}`);
+        for (const path of ["/api/events/search", "/api/sessions/s1/timeline"]) {
+          const read = await fetch(`${base}${path}?project=${project}`);
+          assert.equal(read.status, 404, `${path} ?project=${project}`);
         }
       }
     });
@@ -165,38 +161,5 @@ test("every streamed event names its project, and a broken audit log does not st
   } finally {
     b.cleanup();
     rmSync(broken, { recursive: true, force: true });
-  }
-});
-
-test("Codex plans and explains in the folder of the project the request names", async () => {
-  const a = auditProject("agentdock-mp-a-");
-  const b = auditProject("agentdock-mp-b-");
-  const ranIn: string[] = [];
-  const codexRolesFor = (projectPath: string) => ({
-    interview: async () => {
-      ranIn.push(`interview ${projectPath}`);
-      return { isRefined: false, clarificationQuestions: [] };
-    },
-    review: async () => {
-      ranIn.push(`review ${projectPath}`);
-      return { summary: "", changes: [], testsAndEvidence: [], risks: [], nextSteps: [] };
-    },
-  });
-  try {
-    await withServer({ projectPaths: [a.dir, b.dir], codexEnabled: true, codexRolesFor }, async (base) => {
-      const { projects } = (await (await fetch(`${base}/api/projects`)).json()) as Listed;
-      const post = (path: string) =>
-        fetch(`${base}${path}?project=${projects[1].id}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ featurePrompt: "Add a flag" }),
-        });
-      assert.equal((await post("/api/supervisor/interview")).status, 200);
-      assert.equal((await post("/api/reviewer/explain")).status, 200);
-    });
-    assert.deepEqual(ranIn, [`interview ${b.dir}`, `review ${b.dir}`]);
-  } finally {
-    a.cleanup();
-    b.cleanup();
   }
 });

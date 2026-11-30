@@ -24,12 +24,12 @@ Note every symbol, route, message type, CSS class, setting and file the branch r
 **Code with no caller left.** For each export, function, type, CSS class or message type the branch touched or orphaned:
 
 ```bash
-grep -rn "<name>" backend frontend extension scripts --include='*.ts' --include='*.tsx' --include='*.css' --exclude-dir=node_modules --exclude-dir=out --exclude-dir=.next
+grep -rn "<name>" backend frontend scripts --include='*.ts' --include='*.tsx' --include='*.css' --exclude-dir=node_modules --exclude-dir=out --exclude-dir=.next
 ```
 
 - A name found only at its own definition is a candidate.
 - A name found only in tests is a candidate too: a test for code nothing uses tests nothing.
-- Routes: a route in `backend/src/server.ts` with no caller in `frontend/src`, `extension/src` or the docs.
+- Routes: a route in `backend/src/server.ts` with no caller in `frontend/src` or the docs.
 - CSS: an `ad-*`, `ov-*` or `pg-*` class in `frontend/src/app/styles.css` used by no `className`. Grep the class name without its dot; a class may be built from parts (`` `pg-t-${mark}` ``), so check for the prefix too before calling it unused.
 - Settings: an environment variable read nowhere, or read but missing from the README table.
 
@@ -50,8 +50,8 @@ Leave alone the skill folders copied from other projects (listed in `.claude/ski
 
 Before removing anything, check both:
 
-- **Reachability:** no caller in any workspace, test, script, Dockerfile, workflow or the extension's `package.json` (`contributes`, `main`). Dynamic uses (built strings, message types in a `switch`) count as callers.
-- **Contract:** nothing outside this repo relies on it. A backend route the extension or `agentdock-cli` calls, or a column the audit reader selects, is a contract even with no caller here. When unsure, keep it and list it.
+- **Reachability:** no caller in any workspace, test, script, Dockerfile or workflow. Dynamic uses (built strings, message types in a `switch`) count as callers.
+- **Contract:** nothing outside this repo relies on it. A backend route `agentdock-cli` calls, or a column the audit reader selects, is a contract even with no caller here. When unsure, keep it and list it.
 
 Drop any candidate that fails either check.
 

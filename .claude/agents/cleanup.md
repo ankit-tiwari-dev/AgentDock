@@ -22,7 +22,7 @@ Use `fix` instead when the developer reports a new bug. Use `audit` to find new 
 
 ## 3. Map what the change touches
 
-- Every caller of the code you will change: `grep -rn "<name>" backend frontend extension scripts`.
+- Every caller of the code you will change: `grep -rn "<name>" backend frontend scripts`.
 - Tests that cover it.
 - Docs that describe it: `README.md`, `docs/DECISIONS.md`, the skills in `.claude/skills/`.
 - A decision it would reverse. If there is one, stop and ask: the change needs a new D-entry and the developer's yes.

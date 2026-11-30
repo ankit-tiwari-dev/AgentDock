@@ -16,7 +16,7 @@
 - NEVER say a change is done without a green `make ci` and its test counts.
 - Every bug fix gets a `regression: …` test that fails before the fix and passes after.
 - Tests and browser checks use throwaway projects in a temporary folder. NEVER start the backend on a real project for a test, and NEVER write into a real project's `.ctrlplane/audit.db`.
-- Only erasable TypeScript syntax (no `enum`, `namespace`, parameter properties). No new npm dependency in `backend/`.
+- Only erasable TypeScript syntax (no `enum`, `namespace`, parameter properties). No npm dependency in `backend/` (D-15).
 
 ## Agents, commands and skills
 
@@ -58,10 +58,10 @@ When the developer corrects a mistake, fix it and add its rule here. A rule whos
 | Only erasable TypeScript                                                                                | `erasableSyntaxOnly` in `tsconfig.json` (`make typecheck`)                                     |
 | A file copied from agentdock-cli is changed there, then updated here with `--sync`                      | `scripts/cli-copies.ts` (`npm run check:cli-copies`, CI; warns until 2026-12-05)               |
 | Tests and scripts build the CLI's tables only from `fixtures/cli-schema.sql`                            | `applyCliSchema()` / `createAuditDb()` in `backend/tests/live-view-fixture.ts`; ESLint         |
-| The backend's only npm dependency is `@anthropic-ai/sdk` (D-10)                                         | dependency-cruiser (`npm run check:arch`; warns until 2026-12-05)                              |
-| backend, frontend and extension never import each other                                                 | dependency-cruiser (`npm run check:arch`)                                                      |
+| The backend imports no npm package (D-15)                                                               | dependency-cruiser (`npm run check:arch`; warns until 2026-12-05)                              |
+| backend and frontend never import each other                                                            | dependency-cruiser (`npm run check:arch`)                                                      |
 | No suppression comments, stubs, skipped or deleted tests, removed assertions, weakened `CONSTRAINTS.md` | `scripts/floor-guard.ts` (after each edit and in CI)                                           |
-| Tests never read the developer's `CTRLPLANE_HOME`, keychain or supervisor switches                      | `scripts/test-env.ts`, `backend/tests/test-isolation.test.ts`                                  |
+| Tests never inherit the developer's `AGENTDOCK_IN_CONTAINER` or `AGENTDOCK_DEV_ORIGIN`                  | `scripts/test-env.ts`, `backend/tests/test-isolation.test.ts`                                  |
 | Tests and browser checks use throwaway projects, never a real one                                       | partly: `scripts/test-env.ts`; starting the backend on a real project is still a judgment call |
 | Read `make`'s real exit code; never pipe it into `tail` and call it green                               | the Stop hook runs the task-end checks itself and reads their exit codes                       |
 | Every bug fix gets a `regression:` test that fails before the fix                                       | nothing: judgment                                                                              |

@@ -40,13 +40,13 @@ The detail behind the one-line rules in `CLAUDE.md`. Read the section that match
 
 Each comes from a fixed bug or a decision. Breaking one is a high-severity finding.
 
-- The backend accepts a request only with a `Host` of this machine on its own port, and a POST only with no `Origin` or the dashboard's own origin and `Content-Type: application/json` (D-2, I-1). No CORS headers except for `AGENTDOCK_DEV_ORIGIN`.
+- The backend accepts a request only with a `Host` of this machine on its own port and no `Origin` or the dashboard's own origin (D-2, I-1), and only GET: anything else gets 405 (D-15). A new write endpoint needs a new decision. No CORS headers except for `AGENTDOCK_DEV_ORIGIN`.
 - The WebSocket upgrade applies the same `Host` and `Origin` rules (I-2).
 - Request bodies stop at 1 MB (I-3). A bad percent-escape gets 400, never an exception (I-11).
 - The audit log is opened read-only (`readOnly: true`). The backend never writes to it (D-1).
-- The dashboard never builds HTML out of data: no `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML` or `insertAdjacentHTML` (I-4). The extension webview keeps its CSP and nonce (I-5).
+- The dashboard never builds HTML out of data: no `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML` or `insertAdjacentHTML` (I-4).
 - Every HTML response carries the CSP from `backend/src/static-files.ts`. Do not add a host to it; it names no outside host, and `backend/tests/static-serving.test.ts` fails if one comes back.
-- The backend's only npm dependency is `@anthropic-ai/sdk` (D-10); anything else breaks the Docker image, and `npm run check:arch` fails on it.
+- The backend imports no npm package, only `node:` built-ins (D-15); one would break the Docker image, which ships no `node_modules`, and `npm run check:arch` fails on it.
 - Docker settings in `compose.yaml` and the `Dockerfile` follow D-4. Use the `agentdock-docker` skill before changing them.
 
 ## Docs and history

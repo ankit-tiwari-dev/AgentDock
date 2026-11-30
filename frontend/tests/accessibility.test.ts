@@ -49,7 +49,7 @@ function visibleContent(body: string): string {
 
 test("the scanner finds the buttons it must check", () => {
   const files = new Set(buttons().map((button) => button.file));
-  for (const file of ["overview.tsx", "timeline.tsx", "settings.tsx", "page-parts.tsx", "rules.tsx"]) {
+  for (const file of ["overview.tsx", "timeline.tsx", "sessions.tsx", "page-parts.tsx", "rules.tsx"]) {
     assert.ok(files.has(file), file);
   }
 });

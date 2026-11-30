@@ -1,7 +1,7 @@
 {
   "name": "@agentdock/backend",
   "version": "0.1.0",
-  "description": "AgentDock Platform Backend - Real-time WebSocket server, REST API, and AI Supervisor",
+  "description": "AgentDock Platform Backend - read-only audit log API and WebSocket event stream",
   "type": "module",
   "main": "./src/server.ts",
   "types": "./src/server.ts",
@@ -14,8 +14,5 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.5"
-  },
-  "dependencies": {
-    "@anthropic-ai/sdk": "1.8.0"
   }
 }

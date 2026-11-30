@@ -15,11 +15,9 @@ import {
 } from "../lib/events";
 import { createRefreshQueue } from "../lib/refresh-queue";
 import Overview, { WarnIcon } from "./overview";
-import PlanReview from "./plan-review";
 import Project, { type Health } from "./project";
 import Rules from "./rules";
 import Sessions from "./sessions";
-import Settings from "./settings";
 import Waiting from "./waiting";
 
 const EMPTY: DashboardSnapshot = {
@@ -39,15 +37,13 @@ const EMPTY: DashboardSnapshot = {
 const API_ORIGIN =
   process.env.NEXT_PUBLIC_BACKEND_API_ORIGIN ||
   (process.env.NODE_ENV === "development" ? "http://127.0.0.1:45820" : "");
-const NAV_GROUPS = ["Monitor", "Govern", "Supervisor", "Setup"] as const;
+const NAV_GROUPS = ["Monitor", "Govern", "Setup"] as const;
 const NAV: { id: Page; label: string; group: (typeof NAV_GROUPS)[number] }[] = [
   { id: "overview", label: "Overview", group: "Monitor" },
   { id: "waiting", label: "Waiting on you", group: "Monitor" },
   { id: "sessions", label: "Sessions", group: "Monitor" },
   { id: "rules", label: "Rules", group: "Govern" },
-  { id: "plan", label: "Plan & review", group: "Supervisor" },
   { id: "project", label: "Project", group: "Setup" },
-  { id: "settings", label: "Settings", group: "Setup" },
 ];
 
 const ICONS: Record<Page, ReactNode> = {
@@ -73,21 +69,7 @@ const ICONS: Record<Page, ReactNode> = {
     </>
   ),
   rules: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
-  plan: (
-    <>
-      <polyline points="9 11 12 14 20 6" />
-      <path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9" />
-    </>
-  ),
   project: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
-  settings: (
-    <>
-      <line x1="4" y1="7" x2="20" y2="7" />
-      <line x1="4" y1="17" x2="20" y2="17" />
-      <circle cx="9" cy="7" r="2.5" fill="var(--side)" />
-      <circle cx="15" cy="17" r="2.5" fill="var(--side)" />
-    </>
-  ),
 };
 
 function NavIcon({ page }: { page: Page }) {
@@ -283,7 +265,6 @@ export default function Dashboard() {
   }
 
   const open = approvalRequests(snapshot, now).open;
-  const shownProject = projects.find((project) => project.id === shownId) ?? null;
 
   return (
     <div className="ad-shell">
@@ -412,17 +393,6 @@ export default function Dashboard() {
             <Sessions key={shownId ?? ""} snapshot={snapshot} now={now} apiOrigin={API_ORIGIN} projectId={shownId} />
           )}
           {page === "rules" && !readProblem && <Rules snapshot={snapshot} onCopy={copy} />}
-          {/* Stays mounted so a running plan or Codex explanation keeps its answer across page switches. */}
-          <div hidden={page !== "plan"}>
-            <PlanReview
-              apiOrigin={API_ORIGIN}
-              supervisor={health?.supervisor ?? null}
-              project={shownProject}
-              showProject={projects.length > 1}
-              onCopy={copy}
-              onToast={setToast}
-            />
-          </div>
           {page === "project" && (
             <Project
               snapshot={snapshot}
@@ -432,7 +402,6 @@ export default function Dashboard() {
               onCopy={copy}
             />
           )}
-          {page === "settings" && <Settings apiOrigin={API_ORIGIN} onCopy={copy} onToast={setToast} />}
         </div>
       </main>
       {toast && (
