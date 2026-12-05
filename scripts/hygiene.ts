@@ -119,6 +119,21 @@ export function findUnpinnedImages(file: string, text: string): Finding[] {
   return findings;
 }
 
+/**
+ * A package's test files, relative to the package, from `tests/` or from `test/` and its folders (`test/unit`,
+ * `test/integration`).
+ */
+export function packageTestFiles(packageDir: string): string[] {
+  const files: string[] = [];
+  for (const dir of ["tests", "test"]) {
+    const full = join(packageDir, dir);
+    if (!existsSync(full)) continue;
+    for (const file of readdirSync(full, { recursive: true, encoding: "utf8" }))
+      files.push(`${dir}/${file.split("\\").join("/")}`);
+  }
+  return files;
+}
+
 /** A test file counts only if it declares a test; an empty `*.test.ts` does not. */
 const DECLARES_TEST = /\b(?:test|it|describe)\s*\(/;
 
@@ -206,11 +221,8 @@ function runAllChecks(root: string): Finding[] {
   const packageDirs = (manifest.workspaces ?? []).filter((name) => existsSync(join(root, name, "package.json")));
   findings.push(
     ...findPackagesWithoutTests(
-      packageDirs.map((name) => {
-        const testDir = join(root, name, "tests");
-        return { name, testFiles: existsSync(testDir) ? readdirSync(testDir) : [] };
-      }),
-      (name, file) => readFileSync(join(root, name, "tests", file), "utf8"),
+      packageDirs.map((name) => ({ name, testFiles: packageTestFiles(join(root, name)) })),
+      (name, file) => readFileSync(join(root, name, file), "utf8"),
       "",
     ),
     ...findLockfileDrift(packageDirs, JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")), ""),

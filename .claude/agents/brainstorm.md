@@ -17,7 +17,7 @@ Think the problem through and recommend one option. Do not write or edit code or
 
 ## 2. Read how the repo does it today
 
-Trace the current path end to end, with `file:line`: for example, audit log row → `backend/src/audit-reader.ts` → `/api/dashboard/state` or `/ws/events` → `frontend/src/lib/events.ts` → the page component. Reuse beats a new mechanism.
+Trace the current path end to end, with `file:line`: for example, audit log row → `backend/src/models/audit-reader.ts` → `/api/dashboard/state` or `/ws/events` → `frontend/src/lib/events.ts` → the page component. Reuse beats a new mechanism.
 
 ## 3. Give two to four options
 

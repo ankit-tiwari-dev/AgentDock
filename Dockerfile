@@ -29,6 +29,7 @@ ENV NODE_ENV=production \
     AGENTDOCK_IN_CONTAINER=1
 COPY --chown=root:root package.json ./
 COPY --chown=root:root backend/package.json backend/
+COPY --chown=root:root backend/server.ts backend/
 COPY --chown=root:root backend/src backend/src
 COPY --from=build --chown=root:root /src/frontend/out frontend/out
 # The files belong to root and the server runs as `node`, so it cannot change its own code.
@@ -37,4 +38,4 @@ EXPOSE 45820
 # fetch() sends Host: 127.0.0.1:<port>, which the backend's Host check accepts.
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
   CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.AGENTDOCK_PORT}/api/health`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-CMD ["node", "backend/src/server.ts"]
+CMD ["node", "backend/server.ts"]

@@ -29,7 +29,7 @@ grep -rn "<name>" backend frontend scripts --include='*.ts' --include='*.tsx' --
 
 - A name found only at its own definition is a candidate.
 - A name found only in tests is a candidate too: a test for code nothing uses tests nothing.
-- Routes: a route in `backend/src/server.ts` with no caller in `frontend/src` or the docs.
+- Routes: a route in `backend/src/routes/index.ts`with no caller in `frontend/src` or the docs.
 - CSS: an `ad-*`, `ov-*` or `pg-*` class in `frontend/src/app/styles.css` used by no `className`. Grep the class name without its dot; a class may be built from parts (`` `pg-t-${mark}` ``), so check for the prefix too before calling it unused.
 - Settings: an environment variable read nowhere, or read but missing from the README table.
 

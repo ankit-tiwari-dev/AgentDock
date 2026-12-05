@@ -34,7 +34,7 @@ For each changed function, read the whole function, its callers (`grep -rn "<nam
 - Every route and the WebSocket upgrade still go through the `Host` and `Origin` checks. A POST still needs `application/json`.
 - No new CORS header, except for the `AGENTDOCK_DEV_ORIGIN` path.
 - No `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML` or `insertAdjacentHTML`.
-- The CSP in `backend/src/static-files.ts` gains no host.
+- The CSP in `backend/src/services/static-files.ts` gains no host.
 - The audit log stays read-only. Nothing writes to `.ctrlplane/`.
 - No secret, token or full tool input in a log line or an error message.
 
@@ -60,7 +60,7 @@ Group by severity. Each finding: `file:line`, the problem, why it matters, and t
 
 ```
 Critical (must fix before merge)
-- backend/src/server.ts:<line>  The new route answers before isAllowedHost runs, so a DNS-rebinding page can read it. Put it after the same check /api/dashboard/state goes through.
+- backend/src/app.ts:<line>  The new route answers before guardRequest() runs, so a DNS-rebinding page can read it. Add it to the route table in backend/src/routes/index.ts, which only runs after the guard.
 
 High / Medium / Low
 - ...

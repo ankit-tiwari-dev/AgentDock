@@ -57,11 +57,12 @@ When the developer corrects a mistake, fix it and add its rule here. A rule whos
 | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Only erasable TypeScript                                                                                | `erasableSyntaxOnly` in `tsconfig.json` (`make typecheck`)                                     |
 | A file copied from agentdock-cli is changed there, then updated here with `--sync`                      | `scripts/cli-copies.ts` (`npm run check:cli-copies`, CI; warns until 2026-12-05)               |
-| Tests and scripts build the CLI's tables only from `fixtures/cli-schema.sql`                            | `applyCliSchema()` / `createAuditDb()` in `backend/tests/live-view-fixture.ts`; ESLint         |
+| Tests and scripts build the CLI's tables only from `fixtures/cli-schema.sql`                            | `applyCliSchema()` / `createAuditDb()` in `backend/test/fixtures/live-view-fixture.ts`; ESLint |
 | The backend imports no npm package (D-15)                                                               | dependency-cruiser (`npm run check:arch`; warns until 2026-12-05)                              |
 | backend and frontend never import each other                                                            | dependency-cruiser (`npm run check:arch`)                                                      |
+| Backend layers point one way: routes → controllers → services → models → utils, config (D-17)           | dependency-cruiser `backend-layers`, `backend-models-stay-low` (`npm run check:arch`)          |
 | No suppression comments, stubs, skipped or deleted tests, removed assertions, weakened `CONSTRAINTS.md` | `scripts/floor-guard.ts` (after each edit and in CI)                                           |
-| Tests never inherit the developer's `AGENTDOCK_IN_CONTAINER` or `AGENTDOCK_DEV_ORIGIN`                  | `scripts/test-env.ts`, `backend/tests/test-isolation.test.ts`                                  |
+| Tests never inherit the developer's `AGENTDOCK_IN_CONTAINER` or `AGENTDOCK_DEV_ORIGIN`                  | `scripts/test-env.ts`, `backend/test/integration/test-isolation.test.ts`                       |
 | Tests and browser checks use throwaway projects, never a real one                                       | partly: `scripts/test-env.ts`; starting the backend on a real project is still a judgment call |
 | Read `make`'s real exit code; never pipe it into `tail` and call it green                               | the Stop hook runs the task-end checks itself and reads their exit codes                       |
 | Every bug fix gets a `regression:` test that fails before the fix                                       | nothing: judgment                                                                              |
