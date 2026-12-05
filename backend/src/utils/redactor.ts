@@ -1,4 +1,4 @@
-// Copied from agentdock-cli packages/storage/src/redactor.ts at commit 0cccc38. Change it there, then copy it again.
+// Copied from agentdock-cli packages/storage/src/redactor.ts at commit 515ab3c. Update it with node scripts/cli-copies.ts --sync, never by hand.
 
 export interface RedactionResult {
   sanitized: string;
@@ -70,6 +70,16 @@ const REDACTION_PATTERNS: Array<{
     category: "OPENAI_KEY",
     regex: /(?<![A-Za-z0-9])sk-(?:proj-)?[a-zA-Z0-9_-]{30,}/g,
     replacement: () => `[REDACTED_SECRET:OPENAI_KEY]`,
+  },
+  {
+    category: "GROQ_KEY",
+    regex: /(?<![A-Za-z0-9_])gsk_[a-zA-Z0-9]{40,}/g,
+    replacement: () => `[REDACTED_SECRET:GROQ_KEY]`,
+  },
+  {
+    category: "XAI_KEY",
+    regex: /(?<![A-Za-z0-9])xai-[a-zA-Z0-9]{60,}/g,
+    replacement: () => `[REDACTED_SECRET:XAI_KEY]`,
   },
   {
     category: "STRIPE_KEY",
