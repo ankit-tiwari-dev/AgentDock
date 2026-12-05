@@ -19,6 +19,7 @@
     "backend/src/**/*",
     "backend/test/**/*",
     "frontend/src/**/*.ts",
-    "frontend/tests/**/*"
+    "frontend/tests/**/*",
+    "e2e/**/*"
   ]
 }

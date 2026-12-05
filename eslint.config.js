@@ -27,7 +27,7 @@ export default tseslint.config(
   {
     // The CLI's tables are written once, in fixtures/cli-schema.sql; a hand-written copy drifts from what the CLI
     // creates (six copies diverged before this rule). An older CLI's layout is the fixture with parts dropped.
-    files: ["backend/test/**/*.ts", "frontend/tests/**/*.ts", "scripts/**/*.ts"],
+    files: ["backend/test/**/*.ts", "frontend/tests/**/*.ts", "scripts/**/*.ts", "e2e/**/*.ts"],
     ignores: ["backend/test/fixtures/live-view-fixture.ts"],
     rules: {
       "no-restricted-syntax": [

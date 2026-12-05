@@ -31,6 +31,7 @@ export default function Waiting({ snapshot, now }: { snapshot: DashboardSnapshot
         <>
           <RequestGroup
             title="Last 15 minutes"
+            testId="recent"
             note={`${recent.length}, ${open} with no record ${open === 1 ? "it" : "they"} ran`}
             requests={recent}
             events={snapshot.approvals.events}
@@ -39,6 +40,7 @@ export default function Waiting({ snapshot, now }: { snapshot: DashboardSnapshot
           />
           <RequestGroup
             title="Earlier"
+            testId="earlier"
             note={String(earlier.length)}
             requests={earlier}
             events={snapshot.events}
@@ -54,6 +56,7 @@ export default function Waiting({ snapshot, now }: { snapshot: DashboardSnapshot
 
 function RequestGroup({
   title,
+  testId,
   note,
   requests,
   events,
@@ -61,6 +64,7 @@ function RequestGroup({
   markOpen = false,
 }: {
   title: string;
+  testId: string;
   note: string;
   requests: DashboardEvent[];
   events: DashboardEvent[];
@@ -69,7 +73,7 @@ function RequestGroup({
 }) {
   const ranAfterwards = useMemo(() => ranAfterwardsIndex(events), [events]);
   return (
-    <section className="pg-group" aria-label={title}>
+    <section className="pg-group" aria-label={title} data-testid={`request-group-${testId}`}>
       <h2>
         {title} <span>{note}</span>
       </h2>
@@ -79,7 +83,11 @@ function RequestGroup({
             {requests.map((request) => {
               const ran = ranAfterwards(request);
               return (
-                <li key={request.id} className={`pg-req ${markOpen && !ran ? "pg-req-open" : ""}`}>
+                <li
+                  key={request.id}
+                  className={`pg-req ${markOpen && !ran ? "pg-req-open" : ""}`}
+                  data-testid="request-item"
+                >
                   <code className="pg-req-cmd">{eventTarget(request) || request.toolName}</code>
                   {request.reason && <p className="pg-req-why">{request.reason}</p>}
                   <p className="pg-req-meta">
@@ -94,7 +102,7 @@ function RequestGroup({
                     <time className="ov-mono" dateTime={new Date(request.timestamp).toISOString()}>
                       {clock(request.timestamp)}
                     </time>
-                    <span className={ran ? "pg-ran" : "pg-not-ran"}>
+                    <span className={ran ? "pg-ran" : "pg-not-ran"} data-testid="request-ran-state">
                       {ran ? "✓ Ran afterwards" : "No record it ran"}
                     </span>
                   </div>

@@ -1,0 +1,70 @@
+{
+  "sessions": [
+    {
+      "id": "ses_build",
+      "agent": "claude-code",
+      "startedMinutesAgo": 30,
+      "usage": [
+        { "model": "claude-sonnet-4-5", "inputTokens": 12000, "outputTokens": 3000, "costUsd": 0.42, "turns": 6 }
+      ],
+      "events": [
+        { "minutesAgo": 25, "toolName": "Bash", "toolInput": { "command": "npm test" } },
+        {
+          "minutesAgo": 24,
+          "eventType": "post_tool",
+          "toolName": "Bash",
+          "toolInput": { "command": "npm test" },
+          "toolOutput": { "exit_code": 0 }
+        },
+        { "minutesAgo": 20, "toolName": "Read", "toolInput": { "file_path": "src/app.ts" } },
+        {
+          "minutesAgo": 12,
+          "toolName": "Bash",
+          "toolInput": { "command": "rm -rf ../shared" },
+          "verdict": "DENY",
+          "ruleId": "RULE-DENY-RECURSIVE-DELETE",
+          "reason": "A recursive delete outside the project is blocked."
+        },
+        {
+          "minutesAgo": 5,
+          "toolName": "Bash",
+          "toolInput": { "command": "git push --force origin main" },
+          "verdict": "REQUIRE_MANUAL_APPROVAL",
+          "ruleId": "RULE-ASK-FORCE-PUSH",
+          "reason": "A force push rewrites shared history, so the developer decides."
+        }
+      ]
+    },
+    {
+      "id": "ses_docs",
+      "agent": "codex",
+      "startedMinutesAgo": 180,
+      "events": [
+        {
+          "minutesAgo": 170,
+          "toolName": "Bash",
+          "toolInput": { "command": "npm install left-pad" },
+          "verdict": "REQUIRE_MANUAL_APPROVAL",
+          "ruleId": "RULE-ASK-ADD-DEPENDENCY",
+          "reason": "A new dependency needs the developer's approval."
+        },
+        {
+          "minutesAgo": 168,
+          "eventType": "post_tool",
+          "toolName": "Bash",
+          "toolInput": { "command": "npm install left-pad" },
+          "toolOutput": { "exit_code": 0 }
+        },
+        {
+          "minutesAgo": 160,
+          "toolName": "Read",
+          "toolInput": { "file_path": ".env" },
+          "verdict": "DENY",
+          "ruleId": "RULE-DENY-SECRETS-READ",
+          "reason": "An agent never reads a secrets file."
+        },
+        { "minutesAgo": 150, "toolName": "Grep", "toolInput": { "pattern": "needle-e2e-7f3", "path": "docs" } }
+      ]
+    }
+  ]
+}

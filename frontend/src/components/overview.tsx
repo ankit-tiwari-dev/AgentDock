@@ -97,7 +97,7 @@ export default function Overview({ snapshot, connected, backendReachable, checke
     <>
       <div className="ov-head">
         <div className="ov-head-text">
-          <h1>Agent activity</h1>
+          <h1 data-testid="page-title">Agent activity</h1>
           <p>
             Every tool call your agents make
             {snapshot.source?.projectPath ? (
@@ -113,7 +113,9 @@ export default function Overview({ snapshot, connected, backendReachable, checke
           <span className={`ov-live ${liveTone}`}>
             <span className="ov-dot" aria-hidden="true" />
             {/* Only the state is announced; the ticking "last event" time would be read out every second. */}
-            <span role="status">{liveState}</span>
+            <span role="status" data-testid="live-state">
+              {liveState}
+            </span>
             {lastEvent}
           </span>
           <button
@@ -128,22 +130,27 @@ export default function Overview({ snapshot, connected, backendReachable, checke
         </div>
       </div>
 
-      <section className="ov-metrics" aria-label="Totals">
+      <section className="ov-metrics" aria-label="Totals" data-testid="totals">
         <div className="ov-card">
           <span className="ov-k">Tool calls</span>
-          <span className="ov-v">{snapshot.counts.toolCalls.toLocaleString()}</span>
+          <span className="ov-v" data-testid="total-tool-calls">
+            {snapshot.counts.toolCalls.toLocaleString()}
+          </span>
           <span className="ov-k">{snapshot.counts.totalEvents.toLocaleString()} events stored locally</span>
         </div>
         <button
           type="button"
           className="ov-card ov-card-button"
+          data-testid="card-blocked"
           onClick={() => {
             setFilter("Blocked");
             searchRef.current?.focus();
           }}
         >
           <span className="ov-k">Blocked</span>
-          <span className="ov-v ov-v-blocked">{snapshot.counts.blockedCalls.toLocaleString()}</span>
+          <span className="ov-v ov-v-blocked" data-testid="total-blocked">
+            {snapshot.counts.blockedCalls.toLocaleString()}
+          </span>
           <span className="ov-k">stopped by your rules</span>
           {/* The visible text names the button (WCAG 2.5.3); the action follows it for a screen reader. */}
           <span className="sr-only">. Show blocked calls</span>
@@ -151,19 +158,24 @@ export default function Overview({ snapshot, connected, backendReachable, checke
         <button
           type="button"
           className="ov-card ov-card-button ov-card-warn"
+          data-testid="card-approval"
           onClick={() => {
             setFilter("Needs approval");
             needsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
           }}
         >
           <span className="ov-k">Asked for approval</span>
-          <span className="ov-v ov-v-ask">{snapshot.counts.reviewCalls.toLocaleString()}</span>
+          <span className="ov-v ov-v-ask" data-testid="total-approval">
+            {snapshot.counts.reviewCalls.toLocaleString()}
+          </span>
           <span className="ov-k">{asked.length} in the last 15 minutes</span>
           <span className="sr-only">. Show approval requests</span>
         </button>
         <div className="ov-card">
           <span className="ov-k">Active sessions</span>
-          <span className="ov-v">{snapshot.counts.activeSessions.toLocaleString()}</span>
+          <span className="ov-v" data-testid="total-active-sessions">
+            {snapshot.counts.activeSessions.toLocaleString()}
+          </span>
           <span className="ov-k">
             {activeSessions.length
               ? [...new Set(activeSessions.map((session) => agentLabel(session.agent)))].join(", ")
@@ -202,6 +214,7 @@ export default function Overview({ snapshot, connected, backendReachable, checke
                 <input
                   ref={searchRef}
                   type="search"
+                  data-testid="stream-search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Search commands, files, rules"
@@ -221,7 +234,7 @@ export default function Overview({ snapshot, connected, backendReachable, checke
 
             {empty ? (
               <div className="ov-empty">
-                <h3>No agent activity yet</h3>
+                <h3 data-testid="stream-empty">No agent activity yet</h3>
                 <p>Set up the hooks in your project, then start an agent. Each tool call it makes shows up here.</p>
                 <span className="ov-codeline">
                   <code>{SETUP_COMMAND}</code>
@@ -236,7 +249,7 @@ export default function Overview({ snapshot, connected, backendReachable, checke
               </div>
             ) : visible.length === 0 && shown.length > 0 ? (
               <div className="ov-empty">
-                <h3>Nothing matches</h3>
+                <h3 data-testid="stream-no-match">Nothing matches</h3>
                 <p>No events match this filter{query.trim() ? " and search" : ""}.</p>
                 <button
                   type="button"
@@ -250,7 +263,7 @@ export default function Overview({ snapshot, connected, backendReachable, checke
                 </button>
               </div>
             ) : (
-              <div className="ov-table" role="region" aria-label="Events" tabIndex={0}>
+              <div className="ov-table" role="region" aria-label="Events" tabIndex={0} data-testid="stream-table">
                 <div className="ov-row ov-row-head" aria-hidden="true">
                   <span>Time</span>
                   <span>Agent</span>
@@ -279,7 +292,12 @@ export default function Overview({ snapshot, connected, backendReachable, checke
           </section>
 
           <div className="ov-rail">
-            <section ref={needsRef} className="ov-panel ov-needs" aria-labelledby="ov-needs-title">
+            <section
+              ref={needsRef}
+              className="ov-panel ov-needs"
+              aria-labelledby="ov-needs-title"
+              data-testid="needs-you"
+            >
               <h2 id="ov-needs-title">Needs you</h2>
               {waiting.length ? (
                 <>
@@ -333,7 +351,13 @@ function FilterPill({
   onClick: () => void;
 }) {
   return (
-    <button type="button" className="ov-pill" aria-pressed={active} onClick={onClick}>
+    <button
+      type="button"
+      className="ov-pill"
+      aria-pressed={active}
+      onClick={onClick}
+      data-testid={`filter-${label.toLowerCase().replace(/ /g, "-")}`}
+    >
       {label} <span className="ov-pill-n">{count}</span>
     </button>
   );
@@ -354,7 +378,12 @@ const StreamRow = memo(function StreamRow({
   const target = eventTarget(event);
   const rule = ruleName(event);
   return (
-    <button type="button" className={`ov-row ${fresh ? "ov-fresh" : ""}`} onClick={() => onOpen(event)}>
+    <button
+      type="button"
+      className={`ov-row ${fresh ? "ov-fresh" : ""}`}
+      data-testid="stream-row"
+      onClick={() => onOpen(event)}
+    >
       <span className="ov-mono ov-muted">{clock(event.timestamp)}</span>
       <span>{agentLabel(event.agent)}</span>
       <span className="ov-action">
@@ -476,6 +505,7 @@ export function EventDetail({
     <dialog
       ref={dialog}
       className="ov-drawer"
+      data-testid="event-drawer"
       aria-labelledby="ov-drawer-title"
       onClose={handleClose}
       onClick={(click) => {
@@ -485,20 +515,21 @@ export function EventDetail({
       {event && (
         <>
           <div className="ov-drawer-head">
-            <h2 id="ov-drawer-title">
+            <h2 id="ov-drawer-title" data-testid="event-drawer-title">
               {event.toolName || event.hookEventName} · {status}
             </h2>
             <button
               type="button"
               className="ov-icon-btn"
               aria-label="Close details"
+              data-testid="event-drawer-close"
               onClick={() => dialog.current?.close()}
             >
               <CloseIcon />
             </button>
           </div>
           <div className="ov-drawer-body">
-            <div className={`ov-why ov-why-${statusTone(status)}`}>
+            <div className={`ov-why ov-why-${statusTone(status)}`} data-testid="event-drawer-reason">
               {event.reason ||
                 (rule ? `Matched rule ${rule}.` : "No rule matched, so the call went ahead and was recorded.")}
             </div>

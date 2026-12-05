@@ -102,6 +102,27 @@ jobs:
       # Lighthouse finds the Chrome that ubuntu-latest ships with.
       - run: npm run check:pages
 
+  e2e:
+    name: e2e (Playwright, chromium)
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: build the dashboard the backend serves
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - run: npm run test:e2e
+
   docker:
     name: docker image (build and smoke test)
     needs: checks

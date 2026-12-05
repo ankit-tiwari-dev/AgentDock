@@ -124,6 +124,26 @@ backend/
 
 A layer imports only the layers below it: routes → controllers → services → models → utils and config (`backend-layers` in `.dependency-cruiser.mjs`, D-17).
 
+### Browser tests
+
+```text
+e2e/
+├── tests/               specs, one folder per dashboard area (navigation, overview, waiting, sessions, rules, project, api)
+├── pages/               page objects: every locator and action; AllPages.ts holds them all
+│   └── components/      parts shared by pages: Sidebar, EventDrawer, Timeline
+├── fixtures/            baseFixtures.ts: test and expect, a seeded backend per worker, allPages, liveProject
+├── data/                audit-log.json: the sessions and calls every test reads
+├── utils/               seeding the audit log, starting the backend, raw HTTP requests
+└── playwright.config.ts
+```
+
+```bash
+npx playwright install chromium   # once
+make build && make e2e            # or: npm run test:e2e -- e2e/tests/rules
+```
+
+Each worker seeds a throwaway project from `e2e/data/audit-log.json` and starts `node backend/server.ts` on it, so the tests never read a real project. Specs import `test` and `expect` from `e2e/fixtures/baseFixtures.ts`, locators live in page objects and use `data-testid`, and every test is tagged `@smoke` or `@regression` plus its area. There is no `.auth/` and no `.env`: the dashboard has no login and the tests need no secret.
+
 To work on the dashboard with hot reload, run two terminals:
 
 ```bash

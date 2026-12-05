@@ -129,3 +129,17 @@ test("regression: an older CLI's log without rule_id or session_usage still give
     p.cleanup();
   }
 });
+
+test("regression: a row written in the first second after start is still streamed", async () => {
+  const p = auditProject();
+  const server = new AgentDockBackendServer({ port: 0, projectPath: p.dir });
+  try {
+    await server.start();
+    // Before the first one-second tick: the old reader took this row as part of the log it started with.
+    p.addEvent("ALLOW");
+    assert.equal(server.broadcastNewAuditEvents(), 1);
+  } finally {
+    await server.stop();
+    p.cleanup();
+  }
+});

@@ -268,7 +268,7 @@ export default function Dashboard() {
 
   return (
     <div className="ad-shell">
-      <nav className={`ad-side ${mobileOpen ? "ad-side-open" : ""}`} aria-label="Main">
+      <nav className={`ad-side ${mobileOpen ? "ad-side-open" : ""}`} aria-label="Main" data-testid="sidebar">
         <div className="ad-brand">
           <div className="ad-logo" aria-hidden="true">
             AD
@@ -307,7 +307,12 @@ export default function Dashboard() {
           {projects.length > 1 && (
             <div className="ad-project">
               <label htmlFor="ad-project">Project</label>
-              <select id="ad-project" value={shownId ?? ""} onChange={(event) => pickProject(event.target.value)}>
+              <select
+                id="ad-project"
+                data-testid="project-select"
+                value={shownId ?? ""}
+                onChange={(event) => pickProject(event.target.value)}
+              >
                 {projects.map((project) => (
                   <option key={project.id} value={project.id}>
                     {project.available ? project.name : `${project.name} (no audit log)`}
@@ -324,6 +329,7 @@ export default function Dashboard() {
                   key={item.id}
                   href={`#${item.id}`}
                   className="ad-nav"
+                  data-testid={`nav-${item.id}`}
                   aria-current={page === item.id ? "page" : undefined}
                   onClick={() => setMobileOpen(false)}
                 >
@@ -340,7 +346,7 @@ export default function Dashboard() {
             </div>
           ))}
           <div className="ad-side-foot">
-            <span className="ad-health">
+            <span className="ad-health" data-testid="backend-health">
               <span className={`ad-hdot ${backendReachable ? "" : "ad-hdot-off"}`} aria-hidden="true" />
               {backendReachable ? "Backend reachable" : checked ? "Backend not reachable" : "Checking backend"}
             </span>
@@ -352,7 +358,7 @@ export default function Dashboard() {
       <main className="ad-main">
         <div className="content-wrap">
           {checked && !backendReachable && (
-            <div className="ov-banner" role="alert">
+            <div className="ov-banner" role="alert" data-testid="backend-unreachable">
               <WarnIcon />
               <span>
                 Can&apos;t reach the AgentDock backend. Showing the last data loaded and retrying on its own. Your
@@ -405,7 +411,7 @@ export default function Dashboard() {
         </div>
       </main>
       {toast && (
-        <div role="status" className="toast">
+        <div role="status" className="toast" data-testid="toast">
           <span>✓</span>
           {toast}
         </div>
