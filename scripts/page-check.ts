@@ -77,7 +77,7 @@ function seed(dir: string): void {
   mkdirSync(join(dir, ".ctrlplane"));
   const db = new DatabaseSync(join(dir, ".ctrlplane", "audit.db"));
   try {
-    db.exec(readFileSync(join(ROOT, "backend", "tests", "fixtures", "cli-schema.sql"), "utf8"));
+    db.exec(readFileSync(join(ROOT, "backend", "test", "fixtures", "cli-schema.sql"), "utf8"));
     const now = Date.now();
     const tools = ["Bash", "Read", "Edit", "Write", "Grep"];
     const verdicts = ["ALLOW", "ALLOW", "ALLOW", "DENY", "REQUIRE_MANUAL_APPROVAL", "INSTRUCT"];
@@ -168,7 +168,7 @@ export async function measurePages(lighthouse: LighthouseRunner = runLighthouse)
   try {
     seed(dir);
     const port = await freePort();
-    backend = spawn(process.execPath, [join(ROOT, "backend", "src", "server.ts"), "--project", dir], {
+    backend = spawn(process.execPath, [join(ROOT, "backend", "server.ts"), "--project", dir], {
       env: { ...process.env, AGENTDOCK_PORT: String(port), CTRLPLANE_HOME: join(dir, "home"), AGENTDOCK_CODEX: "" },
       cwd: ROOT,
       stdio: "ignore",
