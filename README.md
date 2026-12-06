@@ -25,7 +25,7 @@ Requires Node 22.18 or newer (Node 24 recommended). Node runs the TypeScript sou
 ```bash
 npm ci
 npm run build                                   # builds the dashboard into frontend/out
-node backend/src/server.ts --project /path/to/your/project
+node backend/server.ts --project /path/to/your/project
 ```
 
 Then open <http://127.0.0.1:45820>. In the project you point at, install and start the supervisor first:
@@ -102,10 +102,32 @@ make hygiene     # repo rules
 make test
 ```
 
+### Backend layout
+
+```text
+backend/
+├── server.ts            starts the server: reads --project, AGENTDOCK_HOST, AGENTDOCK_PORT
+├── src/
+│   ├── app.ts           wires the layers into one HTTP server and the event stream
+│   ├── config/          ServerConfig, the listen address and the dev origin
+│   ├── middlewares/     the request guard (host, origin, read-only methods) and loopback-only connections
+│   ├── routes/          the route table: which path goes to which controller
+│   ├── controllers/     one per endpoint group: health, projects, dashboard data, static files
+│   ├── services/        projects, the WebSocket stream, live updates, the static export
+│   ├── models/          the audit-log reader and the shapes of what it returns
+│   └── utils/           JSON responses, query parsing, the redactor copied from agentdock-cli
+└── test/
+    ├── unit/            one module at a time, no server
+    ├── integration/     a real server on a throwaway project
+    └── fixtures/        the CLI's schema, secret vectors, the throwaway audit log
+```
+
+A layer imports only the layers below it: routes → controllers → services → models → utils and config (`backend-layers` in `.dependency-cruiser.mjs`, D-17).
+
 To work on the dashboard with hot reload, run two terminals:
 
 ```bash
-AGENTDOCK_DEV_ORIGIN=http://localhost:3000 node backend/src/server.ts --project /path/to/project
+AGENTDOCK_DEV_ORIGIN=http://localhost:3000 node backend/server.ts --project /path/to/project
 npm run dev --workspace frontend    # http://localhost:3000
 ```
 

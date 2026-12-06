@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 // Built-in modules only, so the smoke test still needs no npm ci.
-import { applyCliSchema } from "../backend/tests/live-view-fixture.ts";
+import { applyCliSchema } from "../backend/test/fixtures/live-view-fixture.ts";
 
 const PORT = Number(process.env.AGENTDOCK_SMOKE_PORT ?? 45899);
 const PROJECT_NAME = "agentdock-smoke";

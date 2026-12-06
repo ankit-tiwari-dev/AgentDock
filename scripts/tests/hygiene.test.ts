@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   findBuildArtifacts,
   findCrlfInIndex,
@@ -9,6 +12,7 @@ import {
   findPlanningReferences,
   findUnpinnedActions,
   findUnpinnedImages,
+  packageTestFiles,
   sha256,
 } from "../hygiene.ts";
 
@@ -185,4 +189,21 @@ test("hygiene - every Dockerfile FROM names its image by digest; a build stage o
       `Dockerfile:9 node@sha256:${"a".repeat(63)} is not pinned to a digest`,
     ],
   );
+});
+
+test("hygiene - a package's tests may sit in tests/ or in test/unit and test/integration", () => {
+  const dir = mkdtempSync(join(tmpdir(), "hygiene-tests-"));
+  try {
+    mkdirSync(join(dir, "test", "unit"), { recursive: true });
+    mkdirSync(join(dir, "test", "integration"), { recursive: true });
+    writeFileSync(join(dir, "test", "unit", "a.test.ts"), 'test("a", () => {});');
+    writeFileSync(join(dir, "test", "integration", "b.test.ts"), 'test("b", () => {});');
+    const files = packageTestFiles(dir).sort();
+    assert.deepEqual(files, ["test/integration", "test/integration/b.test.ts", "test/unit", "test/unit/a.test.ts"]);
+    const read = (_name: string, file: string) => (file.endsWith(".test.ts") ? 'test("x", () => {});' : "");
+    assert.deepEqual(findPackagesWithoutTests([{ name: "backend", testFiles: files }], read, ""), []);
+    assert.deepEqual(packageTestFiles(join(dir, "missing")), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

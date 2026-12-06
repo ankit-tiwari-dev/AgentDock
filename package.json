@@ -9,19 +9,19 @@
     "frontend"
   ],
   "scripts": {
-    "start:backend": "node backend/src/server.ts",
+    "start:backend": "node backend/server.ts",
     "build": "npm run build --workspace frontend",
-    "test": "node --test --import ./scripts/test-env.ts --test-timeout=60000 backend/tests/*.test.ts frontend/tests/*.test.ts scripts/tests/*.test.ts",
+    "test": "node --test --import ./scripts/test-env.ts --test-timeout=60000 backend/test/unit/*.test.ts backend/test/integration/*.test.ts frontend/tests/*.test.ts scripts/tests/*.test.ts",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "hygiene": "node scripts/hygiene.ts",
     "docker:smoke": "node scripts/docker-smoke.ts",
-    "test:coverage": "node -e \"fs.mkdirSync('coverage', { recursive: true })\" && node --test --import ./scripts/test-env.ts --test-timeout=60000 --experimental-test-coverage --test-reporter=dot --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info backend/tests/*.test.ts frontend/tests/*.test.ts scripts/tests/*.test.ts",
+    "test:coverage": "node -e \"fs.mkdirSync('coverage', { recursive: true })\" && node --test --import ./scripts/test-env.ts --test-timeout=60000 --experimental-test-coverage --test-reporter=dot --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info backend/test/unit/*.test.ts backend/test/integration/*.test.ts frontend/tests/*.test.ts scripts/tests/*.test.ts",
     "check:floor": "node scripts/floor-guard.ts",
     "check:coverage": "npm run --silent test:coverage && node scripts/warn-window.ts 2026-12-05 scripts/coverage-gate.ts coverage/lcov.info",
-    "check:arch": "node scripts/warn-window.ts 2026-12-05 node_modules/dependency-cruiser/bin/dependency-cruiser.mjs backend/src frontend/src --config .dependency-cruiser.mjs --output-type err",
+    "check:arch": "node scripts/warn-window.ts 2026-12-05 node_modules/dependency-cruiser/bin/dependency-cruiser.mjs backend/server.ts backend/src frontend/src --config .dependency-cruiser.mjs --output-type err",
     "check:cli-copies": "node scripts/warn-window.ts 2026-12-05 scripts/cli-copies.ts",
     "check:pages": "node scripts/warn-window.ts 2026-12-05 scripts/page-check.ts --check",
     "check:task": "node scripts/agent-check.ts task"

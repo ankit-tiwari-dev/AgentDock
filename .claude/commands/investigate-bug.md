@@ -16,7 +16,7 @@ Do not guess from code first. Find what the data says, then find the stage where
 
 ## 2. Get the ground truth
 
-Every value the dashboard shows comes from one chain: `<project>/.ctrlplane/audit.db` → `backend/src/audit-reader.ts` → `/api/dashboard/state` and `/ws/events` → `frontend/src/lib/events.ts` → the page component. Check the start of the chain first.
+Every value the dashboard shows comes from one chain: `<project>/.ctrlplane/audit.db` → `backend/src/models/audit-reader.ts` → `/api/dashboard/state` and `/ws/events` → `frontend/src/lib/events.ts` → the page component. Check the start of the chain first.
 
 **The audit log, read-only.** Never open it for writing.
 
@@ -42,19 +42,19 @@ curl -s "http://127.0.0.1:45820/api/dashboard/state?project=<id>" > state.json
 
 Compare each stage with the one before it:
 
-| Stage           | Right if                                                           | Code to read                    |
-| --------------- | ------------------------------------------------------------------ | ------------------------------- |
-| Audit log       | the rows you expect are there                                      | (the CLI writes it)             |
-| Reader          | the API returns the same rows, mapped right                        | `backend/src/audit-reader.ts`   |
-| API and stream  | the state and `/ws/events` messages carry them                     | `backend/src/server.ts`         |
-| Dashboard logic | the helper in `frontend/src/lib/events.ts` returns the right value | `frontend/src/lib/events.ts`    |
-| Page            | the component shows what the helper returned                       | `frontend/src/components/*.tsx` |
+| Stage           | Right if                                                           | Code to read                         |
+| --------------- | ------------------------------------------------------------------ | ------------------------------------ |
+| Audit log       | the rows you expect are there                                      | (the CLI writes it)                  |
+| Reader          | the API returns the same rows, mapped right                        | `backend/src/models/audit-reader.ts` |
+| API and stream  | the state and `/ws/events` messages carry them                     | `backend/src/routes/index.ts`        |
+| Dashboard logic | the helper in `frontend/src/lib/events.ts` returns the right value | `frontend/src/lib/events.ts`         |
+| Page            | the component shows what the helper returned                       | `frontend/src/components/*.tsx`      |
 
 The first stage that is wrong holds the bug. If the audit log itself is wrong, the bug is in `agentdock-cli`: say so and stop.
 
 ## 4. Reproduce on a throwaway project
 
-- Build a temporary folder with its own `.ctrlplane/audit.db`, using `createAuditDb()` from `backend/tests/live-view-fixture.ts`, and the rows that trigger the bug.
+- Build a temporary folder with its own `.ctrlplane/audit.db`, using `createAuditDb()` from `backend/test/fixtures/live-view-fixture.ts`, and the rows that trigger the bug.
 - Never write into a real project's audit log, and never start the backend with `--project` on a real project to test a fix.
 - For a page bug, start the backend on the throwaway project and use the `webapp-testing` skill.
 

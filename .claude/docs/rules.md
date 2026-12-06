@@ -33,7 +33,7 @@ The detail behind the one-line rules in `CLAUDE.md`. Read the section that match
 - Build paths with `node:path`. Compare timestamps as numbers, not as formatted text. CI runs the tests on Linux, Windows and macOS.
 - Name a test that guards a fixed bug `regression: <what must stay true>`. It must fail on the old code and pass on the new. Say in `ISSUE.md` what it got on the old code.
 - Every test must catch a real bug. Do not add a test that only repeats the code, checks a constant, or cannot fail.
-- A test for the audit log builds its own `audit.db` in a temporary folder with `createAuditDb()` or `applyCliSchema()` from `backend/tests/live-view-fixture.ts`; ESLint fails on a hand-written `CREATE TABLE`. Never point a test at a real project.
+- A test for the audit log builds its own `audit.db` in a temporary folder with `createAuditDb()` or `applyCliSchema()` from `backend/test/fixtures/live-view-fixture.ts`; ESLint fails on a hand-written `CREATE TABLE`. Never point a test at a real project.
 - Check the dashboard in a browser only against a throwaway project: a temporary folder with its own `.ctrlplane/audit.db`. Never start the backend with `--project` on a real project for a test, and never write into a real project's audit log.
 
 ## Security rules that code must keep
@@ -45,7 +45,7 @@ Each comes from a fixed bug or a decision. Breaking one is a high-severity findi
 - Request bodies stop at 1 MB (I-3). A bad percent-escape gets 400, never an exception (I-11).
 - The audit log is opened read-only (`readOnly: true`). The backend never writes to it (D-1).
 - The dashboard never builds HTML out of data: no `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML` or `insertAdjacentHTML` (I-4).
-- Every HTML response carries the CSP from `backend/src/static-files.ts`. Do not add a host to it; it names no outside host, and `backend/tests/static-serving.test.ts` fails if one comes back.
+- Every HTML response carries the CSP from `backend/src/services/static-files.ts`. Do not add a host to it; it names no outside host, and `backend/test/integration/static-serving.test.ts` fails if one comes back.
 - The backend imports no npm package, only `node:` built-ins (D-15); one would break the Docker image, which ships no `node_modules`, and `npm run check:arch` fails on it.
 - Docker settings in `compose.yaml` and the `Dockerfile` follow D-4. Use the `agentdock-docker` skill before changing them.
 

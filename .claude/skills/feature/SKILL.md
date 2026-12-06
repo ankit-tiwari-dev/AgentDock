@@ -12,7 +12,7 @@ The order matters: plan, approval, tests, code, gates, docs. Do not skip ahead.
 
 - `CLAUDE.md`, `.claude/docs/rules.md`, and the open items in `ISSUE.md`.
 - Every `docs/DECISIONS.md` entry the feature touches. A feature that would reverse a decision needs the developer's yes and a new entry.
-- How the repo already does the nearest job. Trace it end to end, for example: audit log → `backend/src/audit-reader.ts` → `backend/src/server.ts` route → `frontend/src/lib/events.ts` → `frontend/src/components/<page>.tsx`. Reuse that helper or endpoint before adding one.
+- How the repo already does the nearest job. Trace it end to end, for example: audit log → `backend/src/models/audit-reader.ts` → `backend/src/routes/index.ts` route → `frontend/src/lib/events.ts` → `frontend/src/components/<page>.tsx`. Reuse that helper or endpoint before adding one.
 - For dashboard UI, load the `dashboard-ui` skill. For Docker or listen-address changes, load `agentdock-docker`.
 
 ## 2. Write the plan

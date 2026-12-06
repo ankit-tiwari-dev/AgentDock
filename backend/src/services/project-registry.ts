@@ -1,0 +1,58 @@
+import { basename, resolve } from "node:path";
+import { AuditReader } from "../models/audit-reader.ts";
+
+export interface ProjectInfo {
+  id: string;
+  name: string;
+  projectPath: string;
+}
+
+export interface Project extends ProjectInfo {
+  reader: AuditReader;
+}
+
+/** One entry per distinct folder, in the order given; the id is what requests use, so they never carry a path. */
+export function projectIds(paths: string[]): ProjectInfo[] {
+  const seen = new Set<string>();
+  const used = new Set<string>();
+  const listed: ProjectInfo[] = [];
+  for (const raw of paths) {
+    const projectPath = resolve(raw);
+    const key = process.platform === "win32" ? projectPath.toLowerCase() : projectPath;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const name = basename(projectPath) || projectPath;
+    const base =
+      name
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter(Boolean)
+        .join("-") || "project";
+    let id = base;
+    for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
+    used.add(id);
+    listed.push({ id, name, projectPath });
+  }
+  return listed;
+}
+
+export class ProjectRegistry {
+  private readonly projects: Project[];
+
+  constructor(paths: string[]) {
+    this.projects = projectIds(paths).map((info) => ({
+      ...info,
+      reader: new AuditReader(info.projectPath),
+    }));
+  }
+
+  all(): readonly Project[] {
+    return this.projects;
+  }
+
+  /** No id means the first project, so callers that predate several projects keep working; an unknown id is undefined. */
+  find(id: string | null | undefined): Project | undefined {
+    if (id === null || id === undefined) return this.projects[0];
+    return this.projects.find((project) => project.id === id);
+  }
+}

@@ -15,8 +15,8 @@ export interface Copy {
 }
 
 export const COPIES: readonly Copy[] = [
-  { copy: "backend/src/redactor.ts", source: "packages/storage/src/redactor.ts" },
-  { copy: "backend/tests/fixtures/secret-vectors.json", source: "packages/storage/tests/fixtures/secret-vectors.json" },
+  { copy: "backend/src/utils/redactor.ts", source: "packages/storage/src/redactor.ts" },
+  { copy: "backend/test/fixtures/secret-vectors.json", source: "packages/storage/tests/fixtures/secret-vectors.json" },
 ];
 
 const REPO_ROOT = join(import.meta.dirname, "..");

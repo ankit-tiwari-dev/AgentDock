@@ -153,7 +153,7 @@ A seventh page, Settings, was added later (D-9). D-15 removed Plan & review and 
 - **D-2:** the `Origin` check runs on every method and on the WebSocket upgrade, not only on POST. A request with a foreign `Origin`, or with `Sec-Fetch-Site: cross-site` or `same-site`, gets 403. A request with neither header (curl, the extension) still passes, and so does the dev origin. A GET page navigation to a non-API path still opens the dashboard. A POST must still be `application/json`.
 - **D-4:** `AGENTDOCK_HOST` may be `0.0.0.0` or `::` only with `AGENTDOCK_IN_CONTAINER=1`, which the Dockerfile sets. Outside a container the backend refuses to start with it, and closes any connection that does not come from loopback.
 
-The approval window D-6 names now lives in `backend/src/audit-reader.ts` and reaches the browser as `approvals.windowMs`; the server reads the window's requests with its own query (ISSUE.md I-18).
+The approval window D-6 names now lives in `backend/src/models/audit-reader.ts` and reaches the browser as `approvals.windowMs`; the server reads the window's requests with its own query (ISSUE.md I-18).
 
 **Why:**
 
@@ -196,3 +196,11 @@ The approval window D-6 names now lives in `backend/src/audit-reader.ts` and rea
 - A bypass on the ruleset would skip every required check at once. The label skips one finding, for rows a person read.
 
 **Rules out:** signing off anything but a complete new exception row. The label stays on through later pushes, and a pull request's CI runs its own workflow and guard, so this is a signal for honest changes, not a boundary.
+
+## D-17 · The backend is split into layers by folder, and the layers point one way
+
+**Decision:** `backend/server.ts` only starts the server. `backend/src/app.ts` wires the layers: `middlewares/` guard every request (`guardRequest`, `acceptLoopbackOnly`), `routes/index.ts` maps each path to a controller, `controllers/` answer one endpoint group each, `services/` hold the projects, the WebSocket stream, live updates and the static export, `models/` read the audit log, and `utils/` and `config/` hold helpers and settings. Tests live in `backend/test/unit` (no server) and `backend/test/integration` (a real server). dependency-cruiser fails when a lower layer imports a higher one (`backend-layers`, `backend-models-stay-low`).
+
+**Why:** `server.ts` held the guard, the routes, every handler, the poller and the start-up code in one file, so a new route could be added before the guard by accident. With the table in `routes/index.ts` only reachable after `guardRequest`, an endpoint is guarded by where it is written.
+
+**Rules out:** a handler or a route outside `routes/` and `controllers/`; a model or a util that imports a service, a controller or a route; a `.env` file in the backend (it reads no secret, and its few settings are environment variables documented under Settings).

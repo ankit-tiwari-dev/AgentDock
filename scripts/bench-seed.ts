@@ -1,6 +1,6 @@
 /**
  * Builds a synthetic audit.db for the live-view benchmark: 100,000 events over 200 sessions (one session with 10,000),
- * laid out as agentdock-cli writes it (backend/tests/fixtures/cli-schema.sql), with the created_at index and two
+ * laid out as agentdock-cli writes it (backend/test/fixtures/cli-schema.sql), with the created_at index and two
  * cost rows per session.
  * Run: node scripts/bench-seed.ts <out.db>
  */

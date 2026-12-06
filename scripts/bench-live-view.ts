@@ -6,8 +6,8 @@
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AuditReader } from "../backend/src/audit-reader.ts";
-import { parseSearchQuery, parseTimelineQuery } from "../backend/src/event-query.ts";
+import { AuditReader } from "../backend/src/models/audit-reader.ts";
+import { parseSearchQuery, parseTimelineQuery } from "../backend/src/utils/event-query.ts";
 
 const source = process.argv[2];
 if (!source) throw new Error("usage: node scripts/bench-live-view.ts <audit.db>");
