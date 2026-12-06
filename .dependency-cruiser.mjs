@@ -45,6 +45,13 @@ export default {
       to: { path: "^backend/src/(routes/|controllers/|app[.]ts$)" },
     },
     {
+      name: "backend-controllers-below-routes",
+      comment: "Controllers answer a route; they never import the routes or the app that map requests to them.",
+      severity: "error",
+      from: { path: "^backend/src/controllers/" },
+      to: { path: "^backend/src/(routes/|app[.]ts$)" },
+    },
+    {
       name: "backend-models-stay-low",
       comment: "Models read the audit log and describe its data; they never reach into services or middlewares.",
       severity: "error",
