@@ -13,6 +13,6 @@
     "test": "node --test --import ../scripts/test-env.ts test/**/*.test.ts"
   },
   "devDependencies": {
-    "@types/node": "^22.20.5"
+    "@types/node": "^22.20.7"
   }
 }
