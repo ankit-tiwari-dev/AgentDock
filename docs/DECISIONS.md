@@ -204,3 +204,11 @@ The approval window D-6 names now lives in `backend/src/models/audit-reader.ts` 
 **Why:** `server.ts` held the guard, the routes, every handler, the poller and the start-up code in one file, so a new route could be added before the guard by accident. With the table in `routes/index.ts` only reachable after `guardRequest`, an endpoint is guarded by where it is written.
 
 **Rules out:** a handler or a route outside `routes/` and `controllers/`; a model or a util that imports a service, a controller or a route; a `.env` file in the backend (it reads no secret, and its few settings are environment variables documented under Settings).
+
+## D-18 · Browser tests run with Playwright in `e2e/`, against the real backend on a throwaway project
+
+**Decision:** `@playwright/test` is a root dev dependency, and `e2e/` holds the browser tests: specs in `tests/<area>/`, page objects in `pages/` (shared parts in `pages/components/`), fixtures in `fixtures/baseFixtures.ts`, seed data in `data/`, helpers in `utils/`. Each worker seeds a temporary project from `data/audit-log.json` through `createAuditDb()` and starts `node backend/server.ts` on it with the built dashboard. Specs import `test` and `expect` only from the fixtures, find elements by `data-testid` through page objects, and are tagged `@smoke` or `@regression` plus their area. CI runs them in the `e2e` job.
+
+**Why:** the node tests check the API and the helpers, and `check:pages` measures speed and accessibility, but nothing clicked through the dashboard: a page could break while every gate passed. The first run found I-32.
+
+**Rules out:** a browser test against a real project or a developer's running backend; locators written in a spec; a login state or `.env` (the dashboard has neither); Playwright in `backend/` (D-15 still holds: it is a root dev dependency only).

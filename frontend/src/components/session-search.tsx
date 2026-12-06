@@ -137,6 +137,7 @@ export function SessionSearch({
           <div className="pg-search-row">
             <input
               id="pg-search-q"
+              data-testid="search-input"
               className="st-input"
               type="search"
               value={draft.q}
@@ -148,7 +149,7 @@ export function SessionSearch({
               aria-describedby={formError ? "pg-search-error" : undefined}
               onChange={set("q")}
             />
-            <button type="submit" className="ov-btn">
+            <button type="submit" className="ov-btn" data-testid="search-submit">
               Search
             </button>
           </div>
@@ -191,7 +192,7 @@ export function SessionSearch({
         )}
       </form>
       {results.state !== "idle" && (
-        <div className="pg-results">
+        <div className="pg-results" data-testid="search-results">
           <div className="pg-results-head">
             <h2>Search results</h2>
             <span>newest first</span>

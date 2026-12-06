@@ -38,12 +38,13 @@ export default function Rules({
         </div>
       ) : (
         <div className="pg-split">
-          <ul className="pg-box pg-picks" aria-label="Rules that acted">
+          <ul className="pg-box pg-picks" aria-label="Rules that acted" data-testid="rule-list">
             {rules.map((rule) => (
               <li key={rule.id}>
                 <button
                   type="button"
                   className="pg-pick"
+                  data-testid="rule-item"
                   aria-current={rule.id === selected?.id ? "true" : undefined}
                   onClick={() => {
                     setPicked(rule.id);
@@ -63,7 +64,7 @@ export default function Rules({
           {selected && (
             <section ref={detail} className="pg-box pg-detail" aria-labelledby="pg-rule-title">
               <div className="pg-detail-head">
-                <h2 id="pg-rule-title">
+                <h2 id="pg-rule-title" data-testid="rule-detail-title">
                   <code>{selected.id}</code>
                 </h2>
                 <span>

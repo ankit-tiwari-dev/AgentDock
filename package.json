@@ -12,6 +12,7 @@
     "start:backend": "node backend/server.ts",
     "build": "npm run build --workspace frontend",
     "test": "node --test --import ./scripts/test-env.ts --test-timeout=60000 backend/test/unit/*.test.ts backend/test/integration/*.test.ts frontend/tests/*.test.ts scripts/tests/*.test.ts",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
     "@types/node": "^22.0.0",
     "dependency-cruiser": "18.8.0",
     "eslint": "10.15.0",

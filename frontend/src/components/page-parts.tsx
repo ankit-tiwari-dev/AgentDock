@@ -5,7 +5,7 @@ import { type DashboardSnapshot, type StripMark } from "@/lib/events";
 export function PageHead({ title, lede }: { title: string; lede: string }) {
   return (
     <div className="pg-head">
-      <h1>{title}</h1>
+      <h1 data-testid="page-title">{title}</h1>
       <p>{lede}</p>
     </div>
   );
@@ -96,10 +96,15 @@ export function CommandLine({
   onCopy: (text: string, label: string) => void;
 }) {
   return (
-    <div className="pg-cmd">
+    <div className="pg-cmd" data-testid="command-line">
       <span className="pg-cmd-label">{label}</span>
-      <code>{command}</code>
-      <button type="button" className="ov-btn ov-btn-sm" onClick={() => onCopy(command, "Command")}>
+      <code data-testid="command-text">{command}</code>
+      <button
+        type="button"
+        className="ov-btn ov-btn-sm"
+        data-testid="command-copy"
+        onClick={() => onCopy(command, "Command")}
+      >
         Copy
       </button>
     </div>

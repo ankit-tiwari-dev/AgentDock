@@ -37,7 +37,7 @@ export default function Project({
           <div className="pg-detail-head">
             <h2 id="pg-this">This dashboard</h2>
           </div>
-          <dl className="pg-facts">
+          <dl className="pg-facts" data-testid="project-facts">
             <dt>Project</dt>
             <dd>{source ? <code>{source.projectPath}</code> : "Not loaded yet"}</dd>
             <dt>Audit log</dt>
@@ -78,7 +78,7 @@ export default function Project({
             </dd>
           </dl>
         </section>
-        <section className="pg-box pg-howto" aria-labelledby="pg-connect">
+        <section className="pg-box pg-howto" aria-labelledby="pg-connect" data-testid="connect-agent">
           <h2 id="pg-connect">Connect an agent</h2>
           <p>
             Run one of these in the project folder. It installs AgentDock&apos;s hooks into that agent&apos;s settings

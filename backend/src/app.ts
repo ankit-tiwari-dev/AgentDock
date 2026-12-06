@@ -115,6 +115,8 @@ export class AgentDockBackendServer {
   }
 
   private startPolling(): void {
+    // Mark where each log ends now; marked on the first tick, a row written in the first second was never streamed.
+    this.broadcastNewAuditEvents();
     this.pollTimer = setInterval(() => this.broadcastNewAuditEvents(), POLL_INTERVAL_MS);
     this.pollTimer.unref();
   }

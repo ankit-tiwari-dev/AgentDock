@@ -32,7 +32,7 @@ export function Timeline({
   if (events.length === 0) return <p className="pg-empty">{emptyText}</p>;
   return (
     <>
-      <ol ref={list} className="pg-tl" aria-label={label}>
+      <ol ref={list} className="pg-tl" aria-label={label} data-testid="timeline">
         {events.map((event) => {
           const chip = timelineChip(event);
           const what = event.toolName ?? event.hookEventName;
@@ -45,6 +45,7 @@ export function Timeline({
               <button
                 type="button"
                 className={hit ? "pg-tl-row pg-hit" : "pg-tl-row"}
+                data-testid="timeline-row"
                 aria-current={hit ? "true" : undefined}
                 onClick={() => (onPick ? onPick(event) : setSelected(event))}
               >

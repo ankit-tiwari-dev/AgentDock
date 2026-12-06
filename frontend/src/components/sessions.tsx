@@ -85,7 +85,7 @@ export default function Sessions({
           <div className="pg-split">
             <div className="pg-box">
               <StripLegend />
-              <ul className="pg-picks" aria-label="Agent sessions">
+              <ul className="pg-picks" aria-label="Agent sessions" data-testid="session-list">
                 {sessions.map((session) => {
                   const summary = summaries.get(session.id);
                   return (
@@ -105,7 +105,12 @@ export default function Sessions({
               </ul>
             </div>
             {shown && (
-              <section ref={detail} className="pg-box pg-detail" aria-labelledby="pg-session-title">
+              <section
+                ref={detail}
+                className="pg-box pg-detail"
+                aria-labelledby="pg-session-title"
+                data-testid="session-detail"
+              >
                 <SessionDetail
                   key={`${shown.id}:${JSON.stringify(shown.start)}`}
                   picked={shown}
@@ -150,6 +155,7 @@ const SessionPick = memo(function SessionPick({
     <button
       type="button"
       className="pg-pick"
+      data-testid="session-item"
       aria-current={current ? "true" : undefined}
       onClick={() => onPick(session)}
     >
@@ -269,7 +275,7 @@ function SessionDetail({
         <h2 id="pg-session-title" tabIndex={-1}>
           {agentLabel(session?.agent ?? picked.agent)}
         </h2>
-        <code>{picked.id}</code>
+        <code data-testid="session-id">{picked.id}</code>
         {session && (
           <span>
             started {new Date(session.startedAt).toLocaleString()}, last call{" "}
