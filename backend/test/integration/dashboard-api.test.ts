@@ -10,6 +10,12 @@ import { applyCliSchema, createAuditDb } from "../fixtures/live-view-fixture.ts"
 function auditProject() {
   const dir = mkdtempSync(join(tmpdir(), "agentdock-api-"));
   mkdirSync(join(dir, ".ctrlplane"));
+  const log = createLog(dir);
+  return { dir, addEvent: log.addEvent, cleanup: () => (log.close(), rmSync(dir, { recursive: true, force: true })) };
+}
+
+/** Creates the project's audit log the way the CLI does, with one session to add events to. */
+function createLog(dir: string) {
   const db = new DatabaseSync(join(dir, ".ctrlplane", "audit.db"));
   applyCliSchema(db, { withRuleId: false, withUsage: false, withCreatedAtIndex: false });
   db.prepare(
@@ -22,7 +28,7 @@ function auditProject() {
         "INSERT INTO events (id, session_id, sequence_num, event_type, tool_name, tool_input_json, tool_output_json, is_blob_stored, policy_verdict, policy_reason, execution_duration_ms, created_at) VALUES (?, 's1', ?, 'pre_tool', 'Bash', '{\"command\":\"ls\"}', NULL, 0, ?, NULL, 3, ?)",
       )
       .run(`evt_${++seq}`, seq, verdict, Date.now());
-  return { dir, addEvent, cleanup: () => (db.close(), rmSync(dir, { recursive: true, force: true })) };
+  return { addEvent, close: () => db.close() };
 }
 
 test("the dashboard state comes from the project's audit database", async () => {
@@ -141,5 +147,24 @@ test("regression: a row written in the first second after start is still streame
   } finally {
     await server.stop();
     p.cleanup();
+  }
+});
+
+test("regression: the first rows of an audit log created after the dashboard started are streamed", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "agentdock-api-"));
+  mkdirSync(join(dir, ".ctrlplane"));
+  const server = new AgentDockBackendServer({ port: 0, projectPath: dir });
+  let log: ReturnType<typeof createLog> | undefined;
+  try {
+    await server.start();
+    assert.equal(server.broadcastNewAuditEvents(), 0, "no log yet");
+    // The daemon starts after the dashboard: its log appears now, with its first call already in it.
+    log = createLog(dir);
+    log.addEvent("ALLOW");
+    assert.equal(server.broadcastNewAuditEvents(), 1);
+  } finally {
+    await server.stop();
+    log?.close();
+    rmSync(dir, { recursive: true, force: true });
   }
 });

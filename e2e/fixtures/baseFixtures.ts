@@ -1,7 +1,7 @@
 import { test as base } from "@playwright/test";
 import AllPages from "../pages/AllPages.ts";
 import { loadAuditLog, seedAuditLog, type AuditLogData } from "../utils/auditLog.ts";
-import { startBackend } from "../utils/backendServer.ts";
+import { startBackend, type RunningBackend } from "../utils/backendServer.ts";
 
 /** The backend every test in a worker reads: a throwaway project seeded from `data/audit-log.json`. Read-only. */
 export interface SeededProject {
@@ -26,11 +26,12 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       const data = loadAuditLog();
       const audit = seedAuditLog(data);
       audit.db.close();
-      const backend = await startBackend(audit.dir);
+      let backend: RunningBackend | undefined;
       try {
+        backend = await startBackend(audit.dir);
         await use({ url: backend.url, projectDir: audit.dir, data });
       } finally {
-        await backend.stop();
+        await backend?.stop();
         audit.cleanup();
       }
     },
@@ -48,8 +49,9 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   liveProject: async ({ browserName: _browser }, use) => {
     const data = loadAuditLog();
     const audit = seedAuditLog(data);
-    const backend = await startBackend(audit.dir);
+    let backend: RunningBackend | undefined;
     try {
+      backend = await startBackend(audit.dir);
       await use({
         url: backend.url,
         projectDir: audit.dir,
@@ -59,7 +61,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         },
       });
     } finally {
-      await backend.stop();
+      await backend?.stop();
       audit.cleanup();
     }
   },

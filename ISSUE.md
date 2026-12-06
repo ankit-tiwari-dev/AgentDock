@@ -224,7 +224,7 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 
 ## I-32 · FIXED · A call written in the backend's first second never reached the live stream
 
-- **Symptoms:** a call the daemon wrote within about a second of the backend starting showed up only after a reload; the open dashboard never got it, and its totals stayed one short.
-- **Root cause:** `AuditReader.poll()` in `backend/src/models/audit-reader.ts` marks where the log ends on its first call, and `startPolling()` in `backend/src/app.ts` made that first call one tick (`POLL_INTERVAL_MS`) after start. A row written in between was taken as part of the log the backend started with.
-- **Fix:** `startPolling()` marks the end of each log as soon as the server listens, then starts the tick.
-- **Verification:** `regression: a row written in the first second after start is still streamed` in `backend/test/integration/dashboard-api.test.ts` streamed 0 rows before the fix and 1 after. Found by `e2e/tests/overview/live-updates.spec.ts`.
+- **Symptoms:** a call the daemon wrote within about a second of the backend starting showed up only after a reload; the open dashboard never got it, and its totals stayed one short. The same happened to the first calls of a log the daemon created after the backend started.
+- **Root cause:** `AuditReader.poll()` in `backend/src/models/audit-reader.ts` marks where the log ends on its first call, and `startPolling()` in `backend/src/app.ts` made that first call one tick (`POLL_INTERVAL_MS`) after start. A row written in between was taken as part of the log the backend started with. When the log did not exist yet, the first call left no mark, so the first poll after the file appeared marked its end past the rows already in it.
+- **Fix:** `startPolling()` marks the end of each log as soon as the server listens, then starts the tick. A log that does not exist yet is marked as empty, so every row written once it appears is streamed.
+- **Verification:** `regression: a row written in the first second after start is still streamed` in `backend/test/integration/dashboard-api.test.ts` streamed 0 rows before the fix and 1 after; so did `regression: the first rows of an audit log created after the dashboard started are streamed`. Found by `e2e/tests/overview/live-updates.spec.ts`.

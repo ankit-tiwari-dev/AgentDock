@@ -458,6 +458,11 @@ export class AuditReader {
    */
   public poll(): DashboardEvent[] {
     if (this.lastRowId === undefined) {
+      // A log the daemon has not created yet starts empty, so every row written once it appears is new.
+      if (!existsSync(this.databasePath)) {
+        this.lastRowId = 0;
+        return [];
+      }
       const [row] = this.query("SELECT coalesce(max(rowid), 0) AS max_row FROM events");
       if (row === undefined) return [];
       this.lastRowId = num(row.max_row);
